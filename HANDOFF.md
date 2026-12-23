@@ -1,6 +1,7 @@
 # HANDOFF - TRAUERKLOSS (duduk, all computed, no samples)
 
 ## State (23.12.2026)
+- PARKED after listening round 1: does not convince yet. Winds and strings come first. Before going on, ask what was missing.
 - Sound core only, listening round 1 is out (5 examples, no. 5 = real / ours in turn). No plugin, no panel, no PR yet.
 - Second of three: WUESTENWIND (ney, has plugin + panel + SCALE), TRAUERKLOSS, then ZUPFKUCHEN (oud).
 
