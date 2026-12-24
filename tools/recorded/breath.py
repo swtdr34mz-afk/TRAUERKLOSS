@@ -42,7 +42,7 @@ def play(P,seed=1,vib=1.,tail=3.):
     for p in P:
         if not isinstance(p,list): at+=p[0]*(1+r.uniform(-.06,.1)); continue
         d=[n[0]*(1+r.uniform(-.045,.06)) for n in p]; d[-1]*=1.05; L=sum(d); rel=.20; n=int((L+rel)*SR); t=np.arange(n)/SR; h=8; tc=t[::h]
-        K=np.full(len(tc),float(p[0][1])); dB=np.zeros(len(tc)); st=np.cumsum([0]+d[:-1]); cur=p[0][1]; strike=[]
+        K=np.full(len(tc),float(p[0][1])); dB=np.zeros(len(tc)); F=np.zeros(len(tc)); st=np.cumsum([0]+d[:-1]); cur=p[0][1]; strike=[]
         # pitch: finger by finger, never a staircase of equal steps
         for i,q in enumerate(p):
             a=st[i]; how=q[3] if len(q)>3 else ''; gr=q[4] if len(q)>4 else (); seq=list(gr)+[q[1]]; x=a+r.normal()*.006*(i>0)
@@ -50,14 +50,14 @@ def play(P,seed=1,vib=1.,tail=3.):
                 if i==0 and j==0: K[:]=k; cur=k; x+=r.uniform(.07,.10) if len(seq)>1 else 0; continue
                 leap=k-cur
                 if leap==0: continue
-                w=(r.uniform(.028,.050)+.002*abs(leap)) if 's' not in how or j<len(seq)-1 else r.uniform(.13,.21)
-                if abs(leap)>=3 and 's' not in how:         # a leap lifts one finger after the other
-                    mid=cur+np.sign(leap)*max(1,round(abs(leap)*r.uniform(.4,.65))); g=r.uniform(.022,.045); K+=(mid-cur)*smo((tc-x+g+.012)/.024); K+=(k-mid)*smo((tc-x+.012)/(.020+w*.3))
+                w=(r.uniform(.026,.040)+.0012*abs(leap)) if 's' not in how or j<len(seq)-1 else r.uniform(.055,.075)      # a finger, not a glide: 20 to 26 ms from tone to tone
+                if abs(leap)>=4.5 and 's' not in how:         # a leap lifts one finger after the other
+                    mid=cur+np.sign(leap)*max(1,round(abs(leap)*r.uniform(.4,.65))); g=r.uniform(.014,.024); K+=(mid-cur)*smo((tc-x+g+.012)/.024); K+=(k-mid)*smo((tc-x+.012)/(.020+w*.3))
                 else: K+=leap*smo((tc-x+w*.5)/w)
-                land=r.normal()*.13-.05*np.sign(leap); u=np.clip(tc-x-w*.4,0,9); K+=land*np.exp(-u/.075)*(tc>x)*smo(u/.02)
-                dip=r.choice([r.uniform(.4,1.6),r.uniform(1.5,3.8)])+.12*min(8,abs(leap)); wd=r.uniform(.016,.030)
+                land=r.normal()*.09-.03*np.sign(leap); u=np.clip(tc-x-w*.4,0,9); K+=land*np.exp(-u/.045)*(tc>x)*smo(u/.02)
+                dip=r.choice([r.uniform(.4,1.6),r.uniform(1.5,3.8)])+.12*min(8,abs(leap)); wd=r.uniform(.014,.022)
                 if 't' in how and j==0: dip=r.uniform(10,15); wd=.022
-                dB-=dip*np.exp(-((tc-x)/wd)**2); cur=k; strike.append((x,k)); 
+                hole=np.exp(-((tc-x)/wd)**2); dB-=dip*hole; F-=(2.0+1.1*dip)*hole; cur=k; strike.append((x,k)); 
                 if j<len(seq)-1: x+=r.uniform(.065,.105)
             if 't' in how and len(gr)==0 and i and q[1]==p[i-1][1]: dB-=r.uniform(10,15)*np.exp(-((tc-a)/.024)**2)
         # strength: a long arch over the phrase, a smaller one over every long tone
@@ -108,9 +108,9 @@ def play(P,seed=1,vib=1.,tail=3.):
         # his own trembling comes back as a small bend of the finished breath
         shift=np.cumsum(2**(gau(dev,.004*SR)*.6/12)-1); shift-=np.linspace(0,shift[-1],n); mix=cub(mix,np.clip(np.arange(n)+shift,1,n-4))
         # the reed opens with the breath: overtones grow faster than the tone itself
-        D=np.interp(t,tc,dB); Ot=np.interp(t,tc,O+.10*vb*(O>.05)+.05*w1); a=np.clip(D+4,-30,3); kk=uniform_filter1d(Kf,2401); mid={1500:np.interp(kk,[59,62,66],[5,2,0]),2100:np.interp(kk,[59,62,66],[11,7,3]),30000:np.interp(kk,[59,66],[0,1])}; last=0*mix; y=0*mix
+        D=np.interp(t,tc,dB); Ot=np.interp(t,tc,O+.10*vb*(O>.05)+.05*w1); a=np.clip(D+4,-30,3); Fm=np.interp(t,tc,F); kk=uniform_filter1d(Kf,2401); mid={1500:np.interp(kk,[59,62,66],[5,2,0]),2100:np.interp(kk,[59,62,66],[11,7,3]),30000:np.interp(kk,[59,66],[0,1])}; last=0*mix; y=0*mix
         for fc,go,sl in ((750,0,0),(1500,3,.45),(2100,8,.8),(30000,13,1.1)):
-            cur_=fftconvolve(mix,firwin(301,fc,fs=SR),'same') if fc<20000 else mix; y+=(cur_-last)*10**((D+sl*a+go*Ot-(0 if go==0 else DARK*go/13)+mid.get(fc,0))/20); last=cur_
+            cur_=fftconvolve(mix,firwin(301,fc,fs=SR),'same') if fc<20000 else mix; y+=(cur_-last)*10**((D+sl*a+go*Ot-(0 if go==0 else DARK*go/13)+mid.get(fc,0)+(0 if go==0 else .6*Fm))/20); last=cur_
         y[-480:]*=np.linspace(1,0,480); p0=int(at*SR); out[p0:p0+n]+=y; at+=L
     return out[:int((at+tail)*SR)],np.array(log)
 def finish(y,name,mix=.30,size=.55,stage=.2,db=-3):

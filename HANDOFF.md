@@ -8,7 +8,7 @@
 
 ## The recorded player
 - Tones: `res/notes/<midi>S<n>.flac` (keys 60 62 64-67 69 70, credit in the README must stay). To run: decode to wav, folder in `DUDUK_REF`; `room_c.cpp` needs HEILIGS-BLECHLE next to it (paths inside are the workspace's). `ref2.py` = note by note, `cmp.py` = tone over air.
-- Measured on two private references of the owner (never in the repo): bound notes lose only 1-4 dB of breath; glide 25-45 ms, leaps touch a tone between; vibrato 5.5 Hz, only in the second half, 28-40 cents; inside a held tone the overtones above 2 kHz open by 12-20 dB while the level stays; keys mostly 57-67, long tones, long phrases.
+- Measured on two private references of the owner (never in the repo): bound notes lose only 1-4 dB of breath; tone changes 20-45 ms like a finger on a hole (the standard, asked for by the owner; check `trans.py`), leaps touch a tone between; vibrato 5.5 Hz, only in the second half, 28-40 cents; inside a held tone the overtones above 2 kHz open by 12-20 dB while the level stays; keys mostly 57-67, long tones, long phrases.
 - Tone and air are taken apart (comb over 11 waves), else opening the overtones lifts the hiss.
 - Not recorded: below 60 and above 70 (stretched so far), so no real LOW or BASS yet.
 
