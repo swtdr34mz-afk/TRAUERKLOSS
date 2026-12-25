@@ -77,7 +77,8 @@ private:
     void wipe(float x, float y, float r)
     {
         const int a = std::max(0, (int)(y - r - 1) - rain.y), b = std::min(rain.h - 1, (int)(y + r + 1) - rain.y), c = std::max(0, (int)(x - r - 1)), e = std::min(rain.w - 1, (int)(x + r + 1));
-        for (int j = a; j <= b; j++) for (int i = c; i <= e; i++) { const float q = std::hypot((float)i + .5f - x, (float)(j + rain.y) + .5f - y), v = 1 - sm(r * .35f, r + 1.2f, q); auto &m = wiped[(size_t)(j * rain.w + i)]; m = std::max(m, v); }
+        for (int j = a; j <= b; j++) for (int i = c; i <= e; i++) { bool gold = false; for (float k : knobs) gold = gold || std::hypot((float)i + .5f - k, (float)(j + rain.y) + .5f - 772) < 54; if (gold) continue;      /* (the gold sheds the water) */
+            const float q = std::hypot((float)i + .5f - x, (float)(j + rain.y) + .5f - y), v = 1 - sm(r * .35f, r + 1.2f, q); auto &m = wiped[(size_t)(j * rain.w + i)]; m = std::max(m, v); }
     }
     static void read(const std::vector<uint8_t> &im, int h, float x, float y, float *o)
     {

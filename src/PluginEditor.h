@@ -111,7 +111,7 @@ public:
     Night window; Rain rain;
     float quiet = 0;                                                    /* seconds since the host last asked for sound */
     Cup kofi; Help help { "trauerkloss" };
-    juce::Image back; pics::Rgb knobs, pointer, pointerAlpha; double px = 0; int knobSize = 0; juce::Typeface::Ptr face;
+    juce::Image back; pics::Rgb knobs, turns, pointer /* (this one with alpha: 4 bytes) */; double px = 0; int knobSize = 0; juce::Typeface::Ptr face;
 private:
     void timerCallback() override;
     void menu(); void done(bool keep);

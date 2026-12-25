@@ -1,7 +1,7 @@
 # HANDOFF - TRAUERKLOSS (duduk: the approved player of WUESTENWIND, coloured by real duduks, all calculated)
 
 ## State (25.12.2026)
-- Sound (example 2) and look (the draft) are accepted. The plugin is built, the pull request carries `test` + `hold` (Windows only): a version to listen to, waiting for the verdict.
+- The sound is accepted ("really good", tried in a host), the look too. The dark knobs were not: they are gold now, waiting for the verdict. The pull request carries `test` + `hold` (Windows only): a version to listen to, waiting for the verdict.
 - Release only after the owner's word: take `test` and `hold` off, then it goes to all systems. Card, manual and Discord text do not exist yet.
 
 ## Code map
@@ -10,11 +10,13 @@
 - `src/Tears.h` the living water (no JUCE): drops in lanes between the knobs, the tear at the lips (falls with a sob or at the end of a line), waves in the heavy drop. `Rain` in the editor runs it on its own thread, only while somebody plays; a host that stops asking for sound counts as silence (`beat`).
 - `src/PluginEditor.*` the panel, `src/Keys.h` places (written by `tears_assets.py`, never by hand), `src/TipsText.h`, `src/ManualText.h`.
 - Pictures: `tools/design/tears.py` (Blender scene), a push to `art/...` renders `jobs.txt` in parts (about 7 minutes), then `python3 -W ignore tears_assets.py DIR ../../res/gui`.
+- Knobs: `tools/design/gold.py` (gold, lapis, a tear of crystal). A cap comes round eight times, so 20 pictures over 45 degrees (`turns.jpg`) turn it while the light stands still; the tear has 37 pictures (`pointer.png`); `Control::make` melts one into the next and adds each knob's own wear.
 - Test: `cmake -B build -DTK_TOOLS=ON`, target `tk_test`, `xvfb-run -a tk_test shots`; `paint_bench` = time per picture.
 
 ## What the owner wants
 - Note changes like any woodwind, quick and precise: nothing leans, flicks or falls between notes. From PUSTEKUCHEN note for note: do not touch.
 - Dry, woody, in the middle like a saxophone or an oboe; not lovely, not dull, not like any flute app. Untamed inside a held note, controlled, never twice alike. Plain keyboard, the mod wheel gives more.
+- Knobs in an Arabian style, of gold and very lavish.
 - Air behind the tone, warm, never hissing, no pitch in it.
 - Examples: ONE file, say what is in it, single and bound tones, never an original recording.
 
@@ -32,4 +34,5 @@
 
 ## Open
 - LOW and BASS DUDUK are scaled, not measured (nothing recorded below F#3); nobody has heard them yet. DAM neither.
-- Not tried in a real host. Name checked only by a short web search.
+- Planned with the DAW chat: a small file in the plugin that tells D4WN what it is (shelf, colours, bend).
+- Name checked only by a short web search.

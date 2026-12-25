@@ -14,7 +14,7 @@ namespace {
 const Colour ICE(0xff57bfec), INK(0xffc9f1ff), PEARL(0xffb4bfc4), NIGHT(0xff080b0f);      /* one light for everything that shines: water with light in it; what is written is mother of pearl */
 constexpr int rowK[12] = { REED, WOOD, AIR, WARM, LIFE, SLIDE, VIB, RATE, DAM, ROOM, SIZE, VOL };
 const juce::Rectangle<int> DISPLAY(1160, 15, 306, 38), PREV(1162, 15, 44, 38), NEXT(1360, 15, 44, 38), SAVE(1398, 15, 62, 38), NAME(1206, 16, 160, 38);
-constexpr float DX = DISC[0], DY = DISC[1], RDROP = DISC[2], RNAME = 148, RGLASS = 96, SQUASH = .974f, BEAD_X[4] = { 735, 831, 983, 1076 }, BEAD_Y = 34, KSTRIP = 704;
+constexpr float DX = DISC[0], DY = DISC[1], RDROP = DISC[2], RNAME = 148, RGLASS = 96, SQUASH = .974f, BEAD_X[4] = { 735, 831, 983, 1076 }, BEAD_Y = 34, KSTRIP = 728;
 /* a picture made for the screen's pixels, put exactly on them (while the window is being resized it only stretches) */
 void exact(juce::Graphics &g, const juce::Image &im, juce::Point<float> at, float size, float opacity)
 {
@@ -31,38 +31,48 @@ const auto SMOOTH =
 }
 
 Control::Control(Panel &p, int i, int pr) : param(pr), panel(p), index(i), shade(0.93f + 0.10f * (float)((pr * 37 + 11) % 26) / 25.0f) { setMouseCursor(juce::MouseCursor::UpDownResizeCursor); setTitle(DEF[pr].name); }
-bool Control::hitTest(int x, int y) { return juce::Point<float>((float)x, (float)y).getDistanceFrom({ SIDE * .5f, SIDE * .5f }) < 48.0f; }
-/* every knob is rendered in its own place, with the light it has there; only the pointer turns, and the hairlines with it. The water around it shines as far as the value goes. */
+bool Control::hitTest(int x, int y) { return juce::Point<float>((float)x, (float)y).getDistanceFrom({ SIDE * .5f, SIDE * .5f }) < 52.0f; }
+/* Every cap is rendered in its own place, with the light it has there, in 20 steps over 45 degrees: its ornament comes round eight times, so that is every place it can have. It turns, the light stands still.
+ * The tear of crystal has 37 pictures of its own. Between two pictures one melts into the other. What came from use (dark places, hairlines) turns along, each knob has its own. The water in the groove shines as far as the value goes. */
 void Control::make(float v)
 {
-    drawn = v; const int n = madeFor = panel.knobSize; const auto &S = panel.knobs, &P = panel.pointer, &Q = panel.pointerAlpha; if (n < 4 || S.w < 4) return;
-    const float u = (float)SIDE / (float)n, s = 1 / u, turn = juce::degreesToRadians(v * 270.0f - 135.0f), cs = std::cos(turn), sn = std::sin(turn), ox = (KNOB_X[index] - SIDE * .5f) * (float)S.w / 1500, oy = (KNOB_Y - SIDE * .5f - KSTRIP) * (float)S.h / 136;
+    drawn = v; const int n = madeFor = panel.knobSize; const auto &S = panel.knobs, &T = panel.turns; const auto &P = panel.pointer; if (n < 4 || S.w < 4 || T.w < 4 || P.w < 4) return;
+    constexpr float CELL = 84, HALF = SIDE * .5f, LINE = 42.8f; const float u = (float)SIDE / (float)n, sx = (float)S.w / 1500, sy = (float)S.h / 88, tx = (float)T.w / (12 * CELL), ty = (float)T.h / (20 * CELL), px = (float)P.w / (37 * CELL), py = (float)P.h / CELL;
+    const float turn = juce::degreesToRadians(v * 270.0f - 135.0f), cs = std::cos(turn), sn = std::sin(turn), step = std::fmod(v * 270.0f, 45.0f) / 2.25f, way = v * 36; const int t0 = juce::jlimit(0, 19, (int)step), t1 = (t0 + 1) % 20, p0 = juce::jlimit(0, 35, (int)way); const float tf = juce::jlimit(0.0f, 1.0f, step - (float)t0), pf = way - (float)p0;
+    const float ra = juce::degreesToRadians(pf * 7.5f), rb = juce::degreesToRadians((pf - 1) * 7.5f), ca = std::cos(ra), sa = std::sin(ra), cb = std::cos(rb), sb = std::sin(rb), ax = AXIS_X[index] - KNOB_X[index], ay = AXIS_Y - KNOB_Y;
+    struct Hair { float x, y, c, s, l, a; } hair[6]; juce::Random r(param * 7919 + 13); for (auto &h : hair) { const float q = 34 * std::sqrt(r.nextFloat()), a = r.nextFloat() * 6.28f, w = r.nextFloat() * 6.28f; h = { q * std::cos(a), q * std::sin(a), std::cos(w), std::sin(w), 4 + 11 * r.nextFloat(), (r.nextInt(3) ? .16f : -.22f) * (.4f + .6f * r.nextFloat()) }; }
+    const float w1 = r.nextFloat() * 6.28f, w2 = r.nextFloat() * 6.28f, w3 = r.nextFloat() * 6.28f, age = .10f + .16f * r.nextFloat();
     auto b = pics::blank(n, n), e = pics::blank(n, n);
-    auto tap = [](const pics::Rgb &im, float x, float y, float *o) { x = juce::jlimit(0.0f, (float)im.w - 1.01f, x); y = juce::jlimit(0.0f, (float)im.h - 1.01f, y); const int i = (int)x, j = (int)y; const float p = x - (float)i, q = y - (float)j; const uint8_t *a = &im.p[(size_t)((j * im.w + i) * 3)], *c = a + im.w * 3; for (int z = 0; z < 3; z++) o[z] = ((float)a[z] * (1 - p) + (float)a[z + 3] * p) * (1 - q) + ((float)c[z] * (1 - p) + (float)c[z + 3] * p) * q; };
+    auto tap = [](const auto &im, int ch, float x, float y, float *o) { x = juce::jlimit(0.0f, (float)im.w - 1.01f, x); y = juce::jlimit(0.0f, (float)im.h - 1.01f, y); const int i = (int)x, j = (int)y; const float p = x - (float)i, q = y - (float)j; const uint8_t *a = &im.p[(size_t)((j * im.w + i) * ch)], *c = a + im.w * ch; for (int z = 0; z < ch; z++) o[z] = ((float)a[z] * (1 - p) + (float)a[z + ch] * p) * (1 - q) + ((float)c[z] * (1 - p) + (float)c[z + ch] * p) * q; };
+    auto stone = [&](float dx, float dy, float *o) {      /* the tear at this place (from the middle of the knob), two pictures of it, each turned the little that is missing */
+        dx -= ax; dy -= ay; float a[4], c[4]; auto at = [&](int f, float x, float y, float *z) { tap(P, 4, ((float)f * CELL + juce::jlimit(1.0f, CELL - 1, CELL * .5f + x)) * px - .5f, (CELL * .5f + y) * py - .5f, z); };
+        at(p0, dx * ca + dy * sa, dy * ca - dx * sa, a); at(p0 + 1, dx * cb + dy * sb, dy * cb - dx * sb, c); for (int z = 0; z < 4; z++) o[z] = a[z] + (c[z] - a[z]) * pf; };
     {
         const juce::Image::BitmapData bd(b, juce::Image::BitmapData::writeOnly), ed(e, juce::Image::BitmapData::writeOnly);
         for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
-            const float cx = ((float)x + .5f) * u, cy = ((float)y + .5f) * u, dx = cx - SIDE * .5f, dy = cy - SIDE * .5f, d = std::sqrt(dx * dx + dy * dy);
-            if (d < 47) { float k[3], pc[3], pa[3]; tap(S, ox + (float)x, oy + (float)y, k); const float rx = cx - PIVOT[0], ry = cy - PIVOT[1], qx = (PIVOT[0] + rx * cs + ry * sn) * s - .5f, qy = (PIVOT[1] - rx * sn + ry * cs) * s - .5f; tap(P, qx, qy, pc); tap(Q, qx, qy, pa);
-                const float a = 1 - wet::sm(44.5f, 47, d), pt = pa[0] / 255, dark = .30f * (1 - pt); float shadow[3]; tap(Q, qx - .9f * s * (cs * .7f + sn * .7f), qy - .9f * s * (cs * .7f - sn * .7f), shadow); int o[3]; for (int z = 0; z < 3; z++) o[z] = juce::jlimit(0, 255, juce::roundToInt(a * (k[z] * (1 - pt) * (1 - dark * shadow[0] / 255) + pc[z] * shade * pt)));
+            const float dx = ((float)x + .5f) * u - HALF, dy = ((float)y + .5f) * u - HALF, d = std::sqrt(dx * dx + dy * dy);
+            if (d < 47) { float k[3], s[4] {}, sh[4] {}; tap(S, 3, (KNOB_X[index] + dx) * sx - .5f, (KNOB_Y - KSTRIP + dy) * sy - .5f, k);
+                if (d < 42.4f) {
+                    float a[3], c[3]; const float gx = ((float)index * CELL + CELL * .5f + dx) * tx - .5f, gy = CELL * .5f + dy, cap = 1 - wet::sm(41.0f, 42.4f, d); tap(T, 3, gx, ((float)t0 * CELL + gy) * ty - .5f, a); tap(T, 3, gx, ((float)t1 * CELL + gy) * ty - .5f, c);
+                    const float qx = dx * cs + dy * sn, qy = dy * cs - dx * sn, dirt = .5f + .5f * std::sin(qx * .115f + w1 + 1.7f * std::sin(qy * .083f + w2)) * std::sin(qy * .127f + w3); float m = shade * (1.03f - age * dirt * dirt * 1.6f); for (auto &h : hair) { const float zx = qx - h.x, zy = qy - h.y, l = zx * h.c + zy * h.s, w = zy * h.c - zx * h.s; if (l > 0 && l < h.l) m += h.a * std::exp(-w * w * 9) * (1 - l / h.l); }
+                    for (int z = 0; z < 3; z++) k[z] += ((a[z] + (c[z] - a[z]) * tf) * m - k[z]) * cap;
+                    stone(dx, dy, s); stone(dx - 1.3f, dy - 1.7f, sh); }
+                const float a = 1 - wet::sm(44.5f, 47, d), over = 1 - s[3] / 255, dark = 1 - .55f * sh[3] / 255; int o[3]; for (int z = 0; z < 3; z++) o[z] = juce::jlimit(0, 255, juce::roundToInt(a * (k[z] * dark * over + s[z])));
                 const int a8 = juce::roundToInt(255 * a); ((juce::PixelARGB *)bd.getPixelPointer(x, y))->setARGB((uint8_t)a8, (uint8_t)juce::jmin(a8, o[0]), (uint8_t)juce::jmin(a8, o[1]), (uint8_t)juce::jmin(a8, o[2])); }
-            if (d > 34 && d < 54.5f) {
-                const float at = (std::atan2(dx, -dy) * 57.29578f + 135) / 270, on = wet::sm(-.010f, .010f, v - at) * wet::sm(-.022f, .010f, at) * (v > .003f ? 1.0f : 0.0f), q = (d - 41.3f) / 1.55f, line = std::exp(-q * q), gap = wet::sm(35.5f, 37.5f, d), soft = std::exp(-std::abs(d - 41.3f) / 2.6f), far_ = std::exp(-std::abs(d - 41.3f) / 6.5f) * (1 - wet::sm(46, 54, d));
-                const float end = (v - at) * 270 * .0174533f * 41.3f, tip = std::exp(-(end * end / 9 + (d - 41.3f) * (d - 41.3f) / 5.5f)) * (v > .003f ? 1.0f : 0.0f), alive = .80f + .20f * std::sin(dx * .21f + std::sin(dy * .17f) * 2.1f) * std::sin(dy * .19f + 1.3f + (float)index);
-                const float h = gap * (on * (.62f * line * alive + .22f * soft + .10f * far_) + .55f * tip), w = gap * (on * .22f * line * alive + .25f * tip); if (h + w < .003f) continue;
+            if (d > 36 && d < 54.5f) {
+                const float at = (std::atan2(dx, -dy) * 57.29578f + 135) / 270, on = wet::sm(-.010f, .010f, v - at) * wet::sm(-.022f, .010f, at) * (v > .003f ? 1.0f : 0.0f), q = (d - LINE) / 1.45f, line = std::exp(-q * q), gap = .12f + .88f * wet::sm(39.0f, 41.2f, d), soft = std::exp(-std::abs(d - LINE) / 1.5f), far_ = std::exp(-std::abs(d - LINE) / 4.5f) * (1 - wet::sm(46, 54, d));
+                const float end = (v - at) * 270 * .0174533f * LINE, tip = std::exp(-(end * end / 9 + (d - LINE) * (d - LINE) / 5.0f)) * (v > .003f ? 1.0f : 0.0f), alive = .80f + .20f * std::sin(dx * .21f + std::sin(dy * .17f) * 2.1f) * std::sin(dy * .19f + 1.3f + (float)index);
+                const float h = gap * (on * (.72f * line * alive + .20f * soft + .07f * far_) + .55f * tip), w = gap * (on * .24f * line * alive + .25f * tip); if (h + w < .003f) continue;
                 const int R = (int)(255 * wet::tone(.204f * h + .75f * w)), g = (int)(255 * wet::tone(.93f * h + .95f * w)), bl = (int)(255 * wet::tone(1.51f * h + w)), A = juce::jmax(R, g, bl); ((juce::PixelARGB *)ed.getPixelPointer(x, y))->setARGB((uint8_t)A, (uint8_t)R, (uint8_t)g, (uint8_t)bl); }
         }
     }
-    /* traces of use: a few hair-thin scratches, each knob its own */
-    { juce::Graphics g(b); const float cx = PIVOT[0] * s, cy = PIVOT[1] * s, cap = 28.0f * s; juce::Random r(param * 7919 + 13); juce::Path round; round.addEllipse(cx - cap, cy - cap, 2 * cap, 2 * cap); g.reduceClipRegion(round); g.addTransform(juce::AffineTransform::rotation(turn, cx, cy));
-      for (int i = 3 + r.nextInt(5); i > 0; i--) { const float a = r.nextFloat() * 6.28f, q = cap * 0.9f * r.nextFloat(), x = cx + q * std::cos(a), y = cy + q * std::sin(a), w = r.nextFloat() * 6.28f, l = cap * (0.15f + 0.5f * r.nextFloat()); g.setColour((r.nextInt(3) ? Colour(0xffa8c4d8) : juce::Colours::black).withAlpha(0.05f + 0.10f * r.nextFloat())); g.drawLine(x, y, x + l * std::cos(w), y + l * std::sin(w), 0.55f * s); } }
     body = pics::finished(b); ember = pics::finished(e);
 }
 void Control::paint(juce::Graphics &g)
 {
     auto *pr = panel.proc.param(param); const float n = pr->getValue(); if (std::abs(n - drawn) > 1e-5f || madeFor != panel.knobSize) make(n);
     if (body.isValid()) { exact(g, body, {}, SIDE, 1); exact(g, ember, {}, SIDE, isMouseOverOrDragging() ? 1.0f : .92f); }
-    if (panel.proc.midiLearn.isLearning(pr->getParameterIndex())) { g.setColour(INK); g.drawEllipse(SIDE * .5f - 50, SIDE * .5f - 50, 100, 100, 2.5f); }
+    if (panel.proc.midiLearn.isLearning(pr->getParameterIndex())) { g.setColour(INK); g.drawEllipse(SIDE * .5f - 53, SIDE * .5f - 53, 106, 106, 2.5f); }
 }
 void Control::mouseEnter(const juce::MouseEvent &) { panel.show(param); repaint(); }
 void Control::mouseExit(const juce::MouseEvent &) { if (!open) panel.show(-1); repaint(); }
@@ -257,9 +267,10 @@ void Panel::fit(double s)
 {
     if (std::abs(s - px) < 1e-4) return;
     px = s; auto at = [s](double v) { return juce::jmax(1, juce::roundToInt(v * s)); }; pics::Rgb still, lit; const int w = at(W), h = at(H), cell = at(Control::SIDE);
-    pics::each(3, [&](int i) { if (i == 0) still = pics::sized("panel_jpg", w, h); else if (i == 1) lit = pics::sized("lit_jpg", w, h); else {
-        knobs = pics::sized("knobs_jpg", w, at(136)); const auto im = pics::load("pointer_png"); const juce::Image::BitmapData b(im, juce::Image::BitmapData::readOnly); const int m = im.getWidth(); std::vector<uint8_t> c((size_t)(m * m * 3)), a(c.size()); for (int y = 0; y < m; y++) for (int x = 0; x < m; x++) { const auto q = b.getPixelColour(x, y); const size_t k = (size_t)((y * m + x) * 3); c[k] = q.getRed(); c[k + 1] = q.getGreen(); c[k + 2] = q.getBlue(); a[k] = a[k + 1] = a[k + 2] = q.getAlpha(); }
-        pointer.w = pointer.h = pointerAlpha.w = pointerAlpha.h = cell; pointer.p.resize((size_t)(cell * cell * 3)); pointerAlpha.p.resize(pointer.p.size()); pics::scale(c.data(), m, m, m * 3, pointer.p.data(), cell, cell, 3); pics::scale(a.data(), m, m, m * 3, pointerAlpha.p.data(), cell, cell, 3); } });
+    pics::each(4, [&](int i) { if (i == 0) still = pics::sized("panel_jpg", w, h); else if (i == 1) lit = pics::sized("lit_jpg", w, h); else if (i == 2) turns = pics::sized("turns_jpg", at(12 * 84), at(20 * 84)); else {
+        knobs = pics::sized("knobs_jpg", w, at(88)); const auto im = pics::load("pointer_png").convertedToFormat(juce::Image::ARGB); const juce::Image::BitmapData q(im, juce::Image::BitmapData::readOnly); const int mw = im.getWidth(), mh = im.getHeight(); std::vector<uint8_t> c((size_t)(mw * mh * 4)); size_t k = 0;
+        for (int y = 0; y < mh; y++) for (int x = 0; x < mw; x++) { const auto &z = *(const juce::PixelARGB *)q.getPixelPointer(x, y); c[k++] = z.getRed(); c[k++] = z.getGreen(); c[k++] = z.getBlue(); c[k++] = z.getAlpha(); }
+        pointer.w = at(37 * 84); pointer.h = at(84); pointer.p.resize((size_t)(pointer.w * pointer.h * 4)); pics::scale(c.data(), mw, mh, mw * 4, pointer.p.data(), pointer.w, pointer.h, 4); } });
     knobSize = cell; window.fit(still, lit, s); back = pics::finished(pics::image(still)); for (auto *k : controls) k->drawn = -1; repaint();
 }
 void Panel::hotText(juce::Graphics &g, const juce::String &t, juce::Rectangle<float> r, float h, float kern, float level) const
