@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [p00, p01, p02, p03, p10, p11, p12, p13, p20, p21, p22, p23, k0, k1, dry, misc, b0, b1, b2, b3, b4]
+        job: [b0, b1, b2, b3, b4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

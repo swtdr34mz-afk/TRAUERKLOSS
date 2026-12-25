@@ -176,8 +176,8 @@ cord(-7.9,-5.55,.052,R)
 STOPS=[-4.30,-2.72,-1.14]
 def bridle(x):
     m=timber('strip',[(.10,.035,.012),(.26,.105,.034),(.42,.20,.072)],1,1.8,.40,.6,.12,33.,.5,.4,.6,.05,False); t=np.linspace(0,2*np.pi,300,endpoint=False); rows=[]
-    for u,h in ((-.125,.0),(-.128,.045),(-.105,.078),(-.06,.088),(0,.080),(.06,.088),(.105,.078),(.128,.045),(.125,.0)): a,b,q=reedshape(x+u); w,z=reedpoint(np.full_like(t,x+u),t); rows.append(np.stack([np.full_like(t,x+u)+.010*np.sin(t*3+u*9),w*(1+(h+.012)/a),z*(1+(h+.012)/b)],-1))
-    o=grid(np.array(rows)[:, ::-1],m,'bridle',True); o.parent=R
+    for u,h in ((-.125,.0),(-.128,.045),(-.105,.078),(-.06,.088),(0,.080),(.06,.088),(.105,.078),(.128,.045),(.125,.0)): a,b,q=reedshape(x+u); w,z=reedpoint(np.full_like(t,x+u),t); rows.append(np.stack([np.full_like(t,u)+.010*np.sin(t*3+u*9),w*(1+(h+.012)/a),z*(1+(h+.012)/b)],-1))
+    o=grid(np.array(rows)[:, ::-1],m,'bridle',True); o.parent=R; o.location=(x,0,0)      # (its wood stays the same wherever it stands)
     global cordm; k0=cordm
     for d in (-.085,0,.085): pass
     return o
