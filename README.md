@@ -1,6 +1,12 @@
 # TRAUERKLOSS
 
-A duduk, the crying double reed from Armenia, down to a bass duduk, with a second player who holds the root (dam). Arabic scales and quarter tones included.
+A duduk plugin: the weeping double reed of Armenia, low and bass duduk included, and a second player who holds the root under your melody (DAM). Scales with quarter tones. Everything is calculated while you play, there are no samples inside.
+
+VST3 for Windows, VST3 / AU / Standalone for Mac, VST3 / LV2 / Standalone for Linux.
+
+![The panel](docs/panel.png)
+
+Build it: `git clone --recursive`, then `cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release`.
 
 ## The measured duduk
 

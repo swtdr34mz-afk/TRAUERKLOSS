@@ -1,21 +1,16 @@
 # HANDOFF - TRAUERKLOSS (duduk: the approved player of WUESTENWIND, coloured by real duduks, all calculated)
 
 ## State (25.12.2026)
-- Sound engine 3, `dsp/duduk.h`. Example 1: "too soft, too tame". Since then harder and wilder (`beating`: a reed that slams, `bite`: the tongue, more and deeper sobs, throat); example 2 is out, waiting for the verdict. No plugin, no PR yet.
-- Panel: first picture of the new look (`docs/panel-draft.jpg`) is out, waiting for the verdict (`tools/design/tears.py` = the scene, `tears_draft.py` = writing, values and glow on top).
-- Engines 1 (computed) and 2 (recorded tones) were given up: `tools/old`, `tools/recorded/breath.py`, only a yardstick.
+- Sound (example 2) and look (the draft) are accepted. The plugin is built, the pull request carries `test` + `hold` (Windows only): a version to listen to, waiting for the verdict.
+- Release only after the owner's word: take `test` and `hold` off, then it goes to all systems. Card, manual and Discord text do not exist yet.
 
-## The panel (idea: a tear in the night; WUESTENWIND is dry and hot, this one is wet and cold)
-- One close picture, 1500 x 960: on dark lacquered wood the big reed (bound with cord), from whose lips a heavy drop has fallen = the disc of the scales (24 small drops around it are the quarter tones); below, across the whole width, the duduk itself with the 12 knobs in its finger holes: REED WOOD AIR WARM | LIFE SLIDE VIB RATE | DAM ROOM SIZE VOLUME.
-- The bridle on the reed slides to DUDUK, LOW or BASS (`STOPS`). DAM at 0 = off. Switches (SCALE, WHITE KEYS, SPLIT, MPE) are drops that light up.
-- One light colour, ice blue (water with light in it). Light: a barred window upper left and a candle at the right; both stand in every drop.
-- Live, planned: drops grow with the breath and run down, the heavy drop trembles with the vibrato, the tear at the lip falls with a sob. As in WUESTENWIND on its own thread, nothing while nobody plays.
-- Water: `Film` = height field, `gathered` = the light it gathers on the wood (caustics, worked out beside Blender). `python3 tears.py OUT 100 110 look` takes about 20 minutes on 2 cores; crops: `x y w h suffix`.
-
-## Next step after a yes
-1. Copy src, CMakeLists, packaging, common, `ww_test` from WUESTENWIND main; namespace `tk`, code Trkl, `TK_TOOLS`. Final pictures at 200 % (split over jobs), bridle and knobs as parts of their own.
-2. DAM: second player on ROOT, starts with the first note, ends after the last, never seems to breathe. Solo only, no POLY.
-3. PR with `test` + `hold` (Windows only). Release only after the owner's word.
+## Code map
+- `dsp/duduk.h` the engine, `dsp/measured.inc` its colours (`tools/table.py`). Engines 1 and 2 were given up: `tools/old`, `tools/recorded/breath.py`, only a yardstick.
+- `src/PluginProcessor.*`: SPLIT = DUDUK from F#3, LOW from C#3, BASS below (`dudukFor`). DAM = a second player (`dam`, `holdTone`): starts with the first tone, stops 1.1 s after the last, at 0 nothing changes bit for bit. INIT = example 2.
+- `src/Tears.h` the living water (no JUCE): drops in lanes between the knobs, the tear at the lips (falls with a sob or at the end of a line), waves in the heavy drop. `Rain` in the editor runs it on its own thread, only while somebody plays; a host that stops asking for sound counts as silence (`beat`).
+- `src/PluginEditor.*` the panel, `src/Keys.h` places (written by `tears_assets.py`, never by hand), `src/TipsText.h`, `src/ManualText.h`.
+- Pictures: `tools/design/tears.py` (Blender scene), a push to `art/...` renders `jobs.txt` in parts (about 7 minutes), then `python3 -W ignore tears_assets.py DIR ../../res/gui`.
+- Test: `cmake -B build -DTK_TOOLS=ON`, target `tk_test`, `xvfb-run -a tk_test shots`; `paint_bench` = time per picture.
 
 ## What the owner wants
 - Note changes like any woodwind, quick and precise: nothing leans, flicks or falls between notes. From PUSTEKUCHEN note for note: do not touch.
@@ -36,5 +31,5 @@
 - Tools: `tools/build.sh`, `demo.py OUT.wav`, `clicks.py`, `tuning.py` (1 cent), `recorded/inner.py`, `air.py`, `ref2.py`, `airlife.py`.
 
 ## Open
-- LOW and BASS DUDUK are scaled, not measured (nothing recorded below F#3); nobody has heard them yet.
-- Name checked only by a short web search.
+- LOW and BASS DUDUK are scaled, not measured (nothing recorded below F#3); nobody has heard them yet. DAM neither.
+- Not tried in a real host. Name checked only by a short web search.

@@ -58,12 +58,12 @@ struct Solo {
     float tune0 = 0; /* the scale's offset this note began with */ float heavy = 0, wait = 0, held = 0, owe = 0, rise = 0, curve = 0, under = 0, cut = -1; bool leave = false;
     float tl = 0, breathIn = 0, bz = 0; Rng r;
     /* what he does inside a held note */
-    int eKind = -1, eLast = -1; float eAt = 1, eT = .1f, eA = 0, eP = 1, eWait = 0, soul = 0, soulDb = 0, crack = 0, crackTo = 0, fall = 0, fallT = .1f, rub1 = 0, rub2 = 0, rub3 = 0;
+    int eKind = -1, eLast = -1, sobs = 0; float eAt = 1, eT = .1f, eA = 0, eP = 1, eWait = 0, soul = 0, soulDb = 0, crack = 0, crackTo = 0, fall = 0, fallT = .1f, rub1 = 0, rub2 = 0, rub3 = 0;
     /* the breath comes in pushes and sinks in between, never an even stream; dB around its place */
     struct Push { float t = 99, a = 0, up = .2f, hold = .1f, down = .5f; } push[3]; int pushAt = 0; float reedAt = -1, bloom = 0, bloomTo = 0, bite = 0, bloomT = .5f, bloomAt = .4f, scoop = 0, scoopT = .05f, op[K]{}, hw[K]{}, leanAt = 1.5f, breath = 0, wet = 0, vin = 0;
     float u() { return .5f + .5f * r.bi(); } float un(float a, float b) { return a + (b - a) * u(); }
     void blowIn(float a) { Push &q = push[pushAt = (pushAt + 1) % 3]; q.t = 0; q.a = a; q.up = un(.10f, .24f); q.hold = un(.05f, .20f); q.down = un(.25f, .70f); }
-    void quiet() { eKind = -1; eAt = un(.36f, .95f); soul = 0; fall = 0; bloomTo = 0; bloomT = .12f; bloomAt = un(.22f, .42f); }
+    void quiet() { eKind = -1; eAt = un(.42f, .98f); soul = 0; fall = 0; bloomTo = 0; bloomT = .12f; bloomAt = un(.22f, .42f); }
     int pick(const float *q, int n, int before) { float w[6], sum = 0; for (int i = 0; i < n; ++i) sum += w[i] = std::max(0.f, q[i]) * (i == before ? .25f : 1.f); float x = u() * sum; for (int i = 0; i < n; ++i) if ((x -= w[i]) <= 0) return i; return n - 1; }
 };
 struct Hall {   /* where the player stands: a dozen reflections, each a little duller. They comb the moving tone, as a room does */
@@ -84,7 +84,7 @@ struct Players {
     static constexpr int N = 10; Solo v[N]; Knobs s; Hall hall[3]; Reverb rev; float sr = 48000, expr = 1; uint32_t clock = 0; float rest = 9; float press[17]{}, bend[17]{}, pushKey = 0, bendAll = 0; bool mpe = true; int still = 0; bool clean = false; int lowest = 999; Rng dice; Biquad body[2][3]; float woodNow = -1, wheel = 0, hz1[2]{}, hz2[2]{}; bool raw = false;
     /* the tones a finger may brush: those of the scale (semitones from C), or without a scale those that were just played */
     float steps[8]{}, recent[8]{}; int nSteps = 0, nRecent = 0; float turn = 0;
-    bool across = false;      /* SPLIT: a bound line may go on to another ney, in the same breath and with the same fingers' quickness; only the colour is the other tube's */
+    bool across = false;      /* SPLIT: a bound line may go on to another duduk, in the same breath and with the same fingers' quickness; only the colour is the other tube's */
     Guard guard;
     /* no two notes of a chord get the same place in time: steps of the golden section, a little shaken */
     float next() { turn += .618034f + .08f * dice.bi(); turn -= std::floor(turn); return turn; } float roll() { return .5f + .5f * dice.bi(); }
@@ -116,7 +116,7 @@ struct Players {
         const float W = wild(), at = (float)p.key + p.tune0, q[6] = {.22f, .28f, .10f + .24f * W, .16f, .16f + .34f * W, .08f + .22f * W}; p.eKind = p.eLast = p.pick(q, 6, p.eLast); p.crackTo = p.growlTo = 0;
         switch (p.eKind) { case 0: case 1: p.eT = p.un(.07f, .19f); p.eA = p.un(.30f, .66f) * (1 + 1.5f * W) * (p.eKind ? -1.f : 1.f); p.eP = p.un(.7f, 1.35f); break; case 2: p.eT = p.un(.045f, .075f); p.eA = near(at, p.u() < .75f); break; case 3: p.eT = p.un(.24f, .50f); p.eA = -p.un(.22f, .48f) * (1 + .8f * W); break;
             case 5: p.eT = p.un(.18f, .50f); p.eA = p.un(-.10f, .12f); p.growlTo = p.un(.08f, .15f + .10f * std::min(1.f, W)) * much() * (.5f + .5f * p.curDyn); break;      /* the throat joins in */
-            default: p.eT = p.un(.16f, .30f); p.eA = -p.un(.45f, .80f) * (1 + .7f * W); p.eP = p.un(.42f, .62f); }      /* the sob: the lip lets go at once and finds back slowly */
+            default: ++p.sobs; p.eT = p.un(.16f, .30f); p.eA = -p.un(.45f, .80f) * (1 + .7f * W); p.eP = p.un(.42f, .62f); }      /* the sob: the lip lets go at once and finds back slowly */
         p.eWait = p.eT + p.un(.25f, 1.5f) * (1 - .7f * std::min(1.f, W)) + .12f; }
     /* where the held note is right now, semitones and dB beside its place. At a change nothing of this is left: that belongs to the fingers */
     void soul(Solo &p, float dt) {
