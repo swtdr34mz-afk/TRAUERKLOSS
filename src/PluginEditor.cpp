@@ -251,7 +251,7 @@ Panel::Panel(TrauerklossProcessor &p) : proc(p), window(*this), rain(*this)
     window.setBounds(0, 0, W, 606); addAndMakeVisible(window);
     auto bead = [&](int pr, juce::Rectangle<int> r) { addAndMakeVisible(beads.add(new Bead(*this, pr, r))); }; bead(SCALE, { 720, 19, 90, 30 }); bead(WHITE, { 816, 19, 146, 30 }); bead(SPLIT, { 968, 19, 86, 30 }); bead(MPE, { 1061, 19, 74, 30 });
     for (int i = 0; i < 12; i++) { auto *c = controls.add(new Control(*this, i, rowK[i])); c->setBounds(juce::roundToInt(KNOB_X[i] - Control::SIDE * .5f), (int)KNOB_Y - Control::SIDE / 2, Control::SIDE, Control::SIDE); addAndMakeVisible(c); }
-    help.withZoom().withManual(kManual, "TRAUERKLOSS"); help.setBounds(316, 20, 28, 28); addAndMakeVisible(help); kofi.setBounds(352, 20, 28, 28); addAndMakeVisible(kofi);
+    help.withZoom().withManual(kManual, "TRAUERKLOSS"); help.setBounds(310, 20, 28, 28); addAndMakeVisible(help); kofi.setBounds(346, 20, 28, 28); addAndMakeVisible(kofi);
     entry.setBounds(NAME.reduced(2, 4)); entry.setFont(font(21)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", ICE.withAlpha(0.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff070b10)); entry.setColour(juce::TextEditor::outlineColourId, ICE.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, ICE); entry.setColour(juce::TextEditor::textColourId, INK); entry.setColour(juce::TextEditor::highlightColourId, ICE.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white);
     entry.onReturnKey = [this] { done(true); }; entry.onEscapeKey = [this] { done(false); }; addChildComponent(entry);

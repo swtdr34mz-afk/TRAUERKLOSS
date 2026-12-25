@@ -1,8 +1,8 @@
 # HANDOFF - TRAUERKLOSS (duduk: the approved player of WUESTENWIND, coloured by real duduks, all calculated)
 
 ## State (25.12.2026)
-- The sound is accepted ("really good", tried in a host), the look too. The dark knobs were not: they are gold now, waiting for the verdict. The pull request carries `test` + `hold` (Windows only): a version to listen to, waiting for the verdict.
-- Release only after the owner's word: take `test` and `hold` off, then it goes to all systems. Card, manual and Discord text do not exist yet.
+- Released as 1.0 (sound, look and the gold knobs are accepted). Card, manual and picture: homepage pull request #394, merged when the release has all files; the Discord post follows by itself from CHANGES.md.
+- Independent check done before the release. Left as it is: the welcome card and the preset change (shared code, the same in all plugins); the wear of each knob is there but faint.
 
 ## Code map
 - `dsp/duduk.h` the engine, `dsp/measured.inc` its colours (`tools/table.py`). Engines 1 and 2 were given up: `tools/old`, `tools/recorded/breath.py`, only a yardstick.
