@@ -1,29 +1,33 @@
-# HANDOFF - TRAUERKLOSS (duduk, all computed, no samples)
+# HANDOFF - TRAUERKLOSS (duduk: the approved player of WUESTENWIND, coloured by real duduks, all calculated)
 
-## State (24.12.2026)
-- New way: RECORDED tones moved by a player (`tools/recorded/breath.py`), because the computed ney was rejected ("sounds terrible") and the computed duduk did not convince. One example is out (single tones, then a bound lament), waiting for the verdict. No plugin, no panel, no PR yet.
-- If yes: port breath.py to C++ after `dsp/flow.h` of HEILIGS-BLECHLE (the approved live player), then plugin from WUESTENWIND (SCALE), DAM switch, own panel.
-- `dsp/duduk.h` is the old computed engine.
-- Examples: ONE file at a time, say what is in it, single and bound tones, never an original recording.
+## State (25.12.2026)
+- Sound engine 3, `dsp/duduk.h`. One listening example is out (single tones, a bound lament in HIJAZ, the same with small gaps), waiting for the verdict. No plugin, no panel, no PR yet.
+- Engines 1 (computed, 23.12.) and 2 (recorded tones moved by a player, 24.12.) were given up: 1 did not convince, 2 is the way that was rejected on the ney for its note changes. Both only as a yardstick now: `tools/old`, `tools/recorded/breath.py`.
+- If yes: plugin from WUESTENWIND 1.1 (processor, SCALE, SPLIT, test, workflows are already here with the right names), a DAM switch, own panel: close up, hot, dark, more detail, never a wide landscape.
 
-## The recorded player
-- Tones: `res/notes/<midi>S<n>.flac` (keys 60 62 64-67 69 70, credit in the README must stay). To run: decode to wav, folder in `DUDUK_REF`; `room_c.cpp` needs HEILIGS-BLECHLE next to it (paths inside are the workspace's). `ref2.py` = note by note, `cmp.py` = tone over air.
-- Measured on two private references of the owner (never in the repo): bound notes lose only 1-4 dB of breath; tone changes 20-45 ms like a finger on a hole (the standard, asked for by the owner; check `trans.py`), leaps touch a tone between; vibrato 5.5 Hz, only in the second half, 28-40 cents; inside a held tone the overtones above 2 kHz open by 12-20 dB while the level stays; keys mostly 57-67, long tones, long phrases.
-- Tone and air are taken apart (comb over 11 waves), else opening the overtones lifts the hiss.
-- Not recorded: below 60 and above 70 (stretched so far), so no real LOW or BASS yet.
+## Next step after a yes
+1. Copy src, CMakeLists, packaging, common, `ww_test` from WUESTENWIND main; namespace `tk`, code Trkl, `TK_TOOLS`.
+2. DAM: second player on ROOT, starts with the first note, ends after the last, never seems to breathe. Solo only, no POLY (as decided for the ney).
+3. PR with `test` + `hold` (Windows only). Release only after the owner's word.
 
-## Code
-- `dsp/duduk.h`: WUESTENWIND's player with its own instrument: SLOPE (overtones grow 2-4 times as fast as the loudness, measured), closed tube, `endless` = the dam. DUDUK (F#3 up), LOW DUDUK (C#3), BASS DUDUK (F#2).
-- `dsp/measured.inc` is written by tools: `dissect.py DIR X.pkl` -> `extract.py X.pkl ../dsp/measured.inc` -> `match.py X.pkl 5`. `dsp/maqam.h`: scales, the same file as in WUESTENWIND.
-- `tools/build.sh`, `demo.py [1-5]` (to /tmp/duduk/).
-- Source: release v1.0.0 of github.com/funtasiaaudio/Neveria-Duduk ("Duduk Natural", "Duduk Armenian (Recorded Extracts)", "Duduk Improvisation (Recorded Extracts)"; raw float PCM, planar stereo, 44.1 kHz behind every name).
+## What the owner wants
+- Note changes like any woodwind, quick and precise: nothing leans, flicks or falls between notes. From PUSTEKUCHEN note for note: do not touch.
+- Dry, woody, in the middle like a saxophone or an oboe; not lovely, not dull, not like any flute app. Untamed inside a held note, controlled, never twice alike. Plain keyboard, the mod wheel gives more.
+- Air behind the tone, warm, never hissing, no pitch in it.
+- Examples: ONE file, say what is in it, single and bound tones, never an original recording.
 
-## Learned
-- Take the air only from the cleanest recording, the others measure their own hiss.
-- Fast wandering of the overtones (13 Hz) blurs them; slow (2 Hz) with a little 8 Hz is what the real one looks like.
-- The loop must not correct what cannot be heard (above 10.5 kHz): limits in extract.py.
+## The engine: what is different from dsp/ney.h
+- `sheet`: one measured row per key (`tools/table.py DIR`, wavs decoded from `res/notes`), `SLOPE` = how much faster than the tone each overtone grows. REED .5 = measured, more = the reed beats harder.
+- `bloom` + `opens`: a held tone starts covered and opens by 5 dB (800 Hz) to 17 dB (top), the level stays. Closes with every new note.
+- `event`: no octave; the sob instead (kind 4): the lip lets go by a half tone and finds back slowly. Kind 3: the lip sags.
+- Vibrato late, 5.5 Hz, about 35 cents, mostly in the overtones (`vg`). The ground tone hardly moves (`mids`, `quick`), the pitch hardly trembles (`JM`).
+- `scoop`: found from below, only after a rest. `hush`: a fading tone makes room for the next; gaps up to 60 ms stay one breath.
+- The pitch moves on every sample (`dinc`), steps would tick on so pure a tone.
+
+## Measured (ours against recorded real tones)
+- Overtones 1 to 9 in held tones: 0 -11 -16 -19 -34 -30 -36 -39 -40; real, by tone: 0 -6..-15 -14..-28 -14..-28 -30..-53 -29..-47 -17..-53 -29..-54 -23..-47.
+- Tools: `tools/build.sh`, `demo.py OUT.wav`, `clicks.py`, `tuning.py` (1 cent), `recorded/inner.py`, `air.py`, `ref2.py`, `airlife.py`.
 
 ## Open
-- Feedback on round 1. Not measured: everything below F#3 and above A#4, so also the BASS and LOW DUDUK (scaled).
-- Then: plugin from WUESTENWIND (processor, SCALE, test), a DAM switch (starts with the first note, holds ROOT, ends after the last), own panel in the family's look.
+- LOW and BASS DUDUK are scaled, not measured (nothing recorded below F#3); nobody has heard them yet.
 - Name checked only by a short web search.
