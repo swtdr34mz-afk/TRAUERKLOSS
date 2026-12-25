@@ -1,7 +1,7 @@
 """The panel, close up, at night, wet: the big reed of a duduk with its bridle, the heavy drop that fell from it (the disc of the scales), and the instrument itself with the knobs in its finger holes.
    python3 tears.py OUTDIR PERCENT SAMPLES WHAT [x y w h [suffix]]
-   WHAT: look = all of it; the parts for the plugin: panel (no knobs, no bridle, no runs, no tear at the lip), dry (panel without the rain on the instrument), knobs (panel with the caps, no pointers),
-   pointer (alone, straight up), bridleK (panel with the bridle at K quarters of its way), maskK (where that bridle is seen)        1 unit = 100 panel units, camera high above, tilted a little (as in WUESTENWIND)"""
+   WHAT: look = all of it; the parts for the plugin: panel (no knobs, no bridle, no runs, no tear at the lip), dry (panel without the rain on the instrument), turnJ (panel with the caps, no pointers, turned by J twentieths of 45 degrees),
+   pointer (alone, all 37 places of its way), bridleK (panel with the bridle at K quarters of its way), maskK (where that bridle is seen)        1 unit = 100 panel units, camera high above, tilted a little (as in WUESTENWIND)"""
 import sys,os,re; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, common as C; from common import *
 from mathutils import Matrix
@@ -138,16 +138,17 @@ def tube():
     return o
 T=tube()
 if mode!='dry': h=FD.surface(); a_=FD.V/RB; q_=RB+h; o=grid(np.stack([FD.U,q_*np.sin(a_),q_*np.cos(a_)],-1),WATER,'film2'); o.location=(0,yb,ZC)
-ebony=timber('ebony',[(.0040,.0030,.0030),(.012,.0085,.0078),(.030,.020,.017)],0,2.6,.22,.55,.10,71.,.6,.18,1.6,.5,False); pearl=mat('pearl',(.62,.72,.80),.16,0,.10,14,rvar=.06,coat=1,emit=(.45,.75,1.),es=.32); silver=turned('silver',(.62,.60,.58),.26,.6,70)
-def knob(par,v,k=.366,cap=True,point=True):
-    pr=[(k*.99,-.70),(k*1.0,-.02),(k*1.0,.050),(k*.985,.082),(k*.950,.104),(k*.90,.110),(k*.855,.100),(k*.835,.086),(k*.815,.090),(k*.79,.096),(k*.55,.072),(k*.30,.060),(.002,.057)]
-    o=link(lathe(pr,ebony,160,sharp=60),'kn',None); o.parent=par; o.hide_render=not cap; r_=link(lathe([(k*.873,.088),(k*.872,.1035),(k*.850,.1035),(k*.849,.088)],silver,160,sharp=50),'ri',None); r_.parent=o; r_.hide_render=not cap
-    # the pointer: a tear of mother of pearl
-    n=64; t=np.linspace(0,2*np.pi,n,endpoint=False); L_=k*.52; w=k*.135; y=np.cos(t)*L_*.5; x=np.sin(t)*w*np.sin((t if True else t)/2)**1.7*1.25; bm=bmesh.new(); up=[bm.verts.new((a,k*.500-b,.100)) for a,b in zip(x,-y)]; lo=[bm.verts.new((a*1.05,k*.500-b*1.02,.055)) for a,b in zip(x,-y)]; bm.faces.new(up); [bm.faces.new((up[i],lo[i],lo[(i+1)%n],up[(i+1)%n])) for i in range(n)]; bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]); me=bpy.data.meshes.new('p'); bm.to_mesh(me); bm.free(); q=link(me,'po',pearl); q.parent=o; q.hide_render=not point
+import gold as G; GOLD=G.metal(); GOLD2=G.metal(False,'gold2'); GEM=G.crystal(); CAP=G.cap(fine=fine); CAP.materials.append(GOLD); SUN=G.sun(HR,RB,fine=fine); SUN.materials.append(GOLD2); SET,STONE=G.tear(); SET.materials.append(GOLD2); STONE.materials.append(GEM)
+def knob(par,v,cap=True,point=True):
+    o=bpy.data.objects.new('kn',CAP); s.collection.objects.link(o); o.parent=par; o.hide_render=not cap
+    for n,me in (('po',SET),('po',STONE)): q=bpy.data.objects.new(n,me); s.collection.objects.link(q); q.parent=o; q.location[2]=.222; q.hide_render=not point
     o.rotation_euler[2]=math.radians(135-270*v); return o
+if mode!='pointer':
+    for x in HX: o=bpy.data.objects.new('sun',SUN); s.collection.objects.link(o); o.location=(x,yb,ZT)
 VAL=[.72,.60,.45,.30,.62,.22,.60,.62,.0,.33,.50,.71]
-if mode in ('look','knobs','pointer'):
-    for i in range(NK) if mode!='pointer' else (5,): e=bpy.data.objects.new('e',None); s.collection.objects.link(e); e.location=(HX[i],yb,ZT-.050); knob(e,VAL[i] if LOOK else .5,cap=mode!='pointer',point=mode!='knobs')
+KN=[]
+if mode in ('look','turn','pointer'):
+    for i in range(NK) if mode!='pointer' else (5,): e=bpy.data.objects.new('e',None); s.collection.objects.link(e); e.location=(*U(KX(i),KY,ZT+.110),ZT-.050); KN.append(knob(e,VAL[i] if LOOK else .5+K_/20*45/270,cap=mode!='pointer',point=mode!='turn'))
 # ---------------------------------------------------------------- the reed: a piece of cane, round and bound at the left, pressed flat to two lips at the right
 def reedshape(t):      # t: x in the world -> half width, half height, how flat (0 a circle, 1 a lens)
     a=.84+.47*st(-4.6,.9,t)-.03*st(1.35,1.62,t)+.03*np.exp(-((t+5.35)/.12)**2); b=.84-.635*st(-4.8,.9,t)-.030*st(.9,1.62,t)+.03*np.exp(-((t+5.35)/.12)**2); return a,b,st(-4.4,1.0,t)
@@ -209,6 +210,9 @@ window(WIN,(-.6,.2,.6),5.4,8.1,(.56,.76,1.),44.)
 fm=bpy.data.materials.new('flame'); fm.use_nodes=True; nt=fm.node_tree; nt.nodes.clear(); em=N_(nt,'Emission'); em.inputs[0].default_value=(1,.44,.13,1); em.inputs[1].default_value=95; o_=N_(nt,'OutputMaterial'); nt.links.new(em.outputs[0],o_.inputs[0]); q=link(lathe([(.02,-1.1),(.30,-.85),(.44,-.45),(.42,-.05),(.28,.45),(.13,.95),(.03,1.45),(.002,1.6)],fm,40),'flame',None,(10.4,-5.4,4.6)); q.visible_camera=False      # a candle: its flame stands in every drop
 area((2.,10.,2.6),(0,0,.8),12,1.0,170,(.35,.55,1.),False)      # a rim from behind
 window((1.9,15.5,4.6),(1.5,1.0,.6),3.6,2.0,(.50,.70,1.),20.,3,1,.10)      # a second, far window low behind it: the upper edge of everything that is round
+# gold lives from what it mirrors: a warm ceiling of candle light that only the goldsmith's work sees
+GC=bpy.data.collections.new('gold'); [GC.objects.link(o) for o in s.objects if o.type=='MESH' and o.name.split('.')[0] in ('kn','sun','po')]
+for at,to,sx,sy,p,col in (((-3.,7.5,11.),(0,-2.8,1.2),15,3.2,230,(1,.70,.38)),((7.,-9.5,7.),(0,-2.8,1.2),12,2.2,105,(1,.52,.20))): l=area(at,to,sx,sy,p,col); l.light_linking.receiver_collection=GC
 world((.030,.045,.075),.55)
 # ---------------------------------------------------------------- camera: high, tilted, a long lens
 cam=bpy.data.cameras.new('c'); cam.sensor_width=36; cam.lens=36*DIST/15.; co=bpy.data.objects.new('c',cam); s.collection.objects.link(co); s.camera=co; co.location=(0,-math.sin(TILT)*DIST,math.cos(TILT)*DIST); co.rotation_euler=(TILT,0,0); cam.dof.use_dof=True; cam.dof.focus_distance=DIST-1.0; cam.dof.aperture_fstop=2.4
@@ -221,5 +225,8 @@ if mode in ('mask','pointer'):
         if o.type=='MESH' and mode=='mask': o.is_holdout=o is not BR
         if o.type=='MESH' and mode=='pointer' and o.name.split('.')[0] not in ('po','pane','flame'): o.hide_render=True
 r.image_settings.color_mode='RGBA'
-r.image_settings.file_format='OPEN_EXR'; r.image_settings.color_depth='16'; go(out+'/%s%s.exr'%(what,suf),spp)
+r.image_settings.file_format='OPEN_EXR'; r.image_settings.color_depth='16'
+if mode=='pointer':
+    for q in range(37): KN[0].rotation_euler[2]=math.radians(135-7.5*q); go(out+'/pointer%d%s.exr'%(q,suf),spp)
+else: go(out+'/%s%s.exr'%(what,suf),spp)
 
