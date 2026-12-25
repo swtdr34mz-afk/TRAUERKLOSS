@@ -2,7 +2,7 @@
 
 ## State (25.12.2026)
 - Sound engine 3, `dsp/duduk.h`. Example 1: "too soft, too tame". Since then harder and wilder (`beating`: a reed that slams, `bite`: the tongue, more and deeper sobs, throat); example 2 is out, waiting for the verdict. No plugin, no PR yet.
-- Panel: first picture of the new look is out, waiting for the verdict (`tools/design/tears.py` = the scene, `tears_draft.py` = writing, values and glow on top).
+- Panel: first picture of the new look (`docs/panel-draft.jpg`) is out, waiting for the verdict (`tools/design/tears.py` = the scene, `tears_draft.py` = writing, values and glow on top).
 - Engines 1 (computed) and 2 (recorded tones) were given up: `tools/old`, `tools/recorded/breath.py`, only a yardstick.
 
 ## The panel (idea: a tear in the night; WUESTENWIND is dry and hot, this one is wet and cold)
