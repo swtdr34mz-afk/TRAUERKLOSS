@@ -34,5 +34,5 @@
 
 ## Open
 - LOW and BASS DUDUK are scaled, not measured (nothing recorded below F#3); nobody has heard them yet. DAM neither.
-- Planned with the DAW chat: a small file in the plugin that tells D4WN what it is (shelf, colours, bend).
+- `swtd-card.json` says what it is, for D4WN (common/card/README.md): INSTR, wind, MPE. Tried: D4WN shows it on INSTR with its colours.
 - Name checked only by a short web search.
