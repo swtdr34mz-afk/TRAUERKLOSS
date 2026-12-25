@@ -1,6 +1,8 @@
 """The panel, close up, at night, wet: the big reed of a duduk with its bridle, the heavy drop that fell from it (the disc of the scales), and the instrument itself with the knobs in its finger holes.
-   python3 tears.py OUTDIR PERCENT SAMPLES look [x y w h [suffix]]        1 unit = 100 panel units, camera high above, tilted a little (as in WUESTENWIND)"""
-import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+   python3 tears.py OUTDIR PERCENT SAMPLES WHAT [x y w h [suffix]]
+   WHAT: look = all of it; the parts for the plugin: panel (no knobs, no bridle, no runs, no tear at the lip), dry (panel without the rain on the instrument), knobs (panel with the caps, no pointers),
+   pointer (alone, straight up), bridleK (panel with the bridle at K quarters of its way), maskK (where that bridle is seen)        1 unit = 100 panel units, camera high above, tilted a little (as in WUESTENWIND)"""
+import sys,os,re; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, common as C; from common import *
 from mathutils import Matrix
 from scipy import ndimage as nd
@@ -10,7 +12,7 @@ TILT=math.radians(13); DIST=34.
 def U(px,py,z=0.):      # the place in the world, at height z, that the camera sees at this point of the panel
     a,b=(px-750)/(100*DIST),(480-py)/(100*DIST); ct,st_=math.cos(TILT),math.sin(TILT); d=(a,st_+b*ct,-ct+b*st_); t=(z-ct*DIST)/d[2]; return a*t,-st_*DIST+d[1]*t
 st=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1)); fine=pct>60
-rng=np.random.default_rng(11)
+rng=np.random.default_rng(11); K_=int(re.sub(r'\D','',what) or 0); mode=re.sub(r'\d','',what); LOOK=mode=='look'; import json
 # ---------------------------------------------------------------- wood: figure, grain, pores; wet = a coat with a skin of water
 def timber(name,ramp,along=0,sc=1.,rough=.34,coat=.7,crough=.10,seed=0.,pores=.5,bump=.35,figure=1.,warp=.35,char=True,spec=.5,wander=.7,porew=.09,lines=.5,long_=1.,skin=False):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']; L=nt.links.new; tc=N_(nt,'TexCoord'); add=N_(nt,'VectorMath'); add.inputs[1].default_value=(seed*3.1,seed*1.7,seed*2.3); P=tc.outputs['Object']
@@ -77,7 +79,7 @@ def rain_table():
     while n<430:
         q=min(.20,.017*(1-r.random())**-.70); x,y=r.uniform(-7.6,7.6),r.uniform(-1.9,4.7)
         if not bad(x,y,q): f.drop(x,y,q,.50,r.uniform(.9,1.15),r.uniform(.9,1.15)); n+=1
-    for x,y,q in ((1.93,.02,.075),(2.12,.10,.040),(2.30,.03,.115)): f.drop(x,cy+y,q,.55)      # it fell from the lips
+    for x,y,q in ((1.93,.02,.075),(2.12,.10,.040),(2.30,.03,.115)) if LOOK else (): f.drop(x,cy+y,q,.55)      # it fell from the lips
     return f
 def rain_tube():
     f=Film(-7.8,7.8,-2.35,2.35,step,9); r=f.r; keys=np.array(HX)      # v: the way along the skin from the top, + = away from the camera
@@ -86,8 +88,10 @@ def rain_tube():
         q=min(.150,.017*(1-r.random())**-.66); x,v=r.uniform(-7.7,7.7),r.uniform(-2.2,2.2)
         if not lab(x,v,q): f.drop(x,v,q,.50,r.uniform(.88,1.1),r.uniform(.95,1.25)); n+=1
     mids=(keys[1:]+keys[:-1])/2
-    for i,v0,v1,w,h in ((0,1.30,-1.55,.022,.095),(2,1.35,-1.05,.020,.074),(5,1.25,-1.80,.024,.108),(8,1.3,-1.35,.020,.086),(10,1.4,-1.62,.022,.100)): f.run(mids[i]+r.uniform(-.02,.02),v0,v1,w,h,.03)
-    f.run(-7.32,.9,-1.2,.026,.088); f.run(7.30,.6,-1.5,.028,.094); return f
+    for i,v0,v1,w,h in ((0,1.30,-1.55,.022,.095),(2,1.35,-1.05,.020,.074),(5,1.25,-1.80,.024,.108),(8,1.3,-1.35,.020,.086),(10,1.4,-1.62,.022,.100)) if LOOK else (): f.run(mids[i]+r.uniform(-.02,.02),v0,v1,w,h,.03)
+    if LOOK: f.run(-7.32,.9,-1.2,.026,.088); f.run(7.30,.6,-1.5,.028,.094)
+    if mode=='dry': f.S[:]=0; f.H[:]=0
+    return f
 def gathered(f,LU,LV,LN,extra=()):
     """the light of the window that the water gathers on the wood under it: every ray bent at the surface, counted where it lands (1 = as without water)"""
     H=np.maximum(f.surface(),0); 
@@ -112,7 +116,7 @@ def used(m,seed,n,k,dust=0):
 APR=[(.090,.022,.008),(.27,.078,.022),(.47,.170,.050),(.66,.29,.095)]; DARK=[(.0040,.0018,.0016),(.017,.0062,.0042),(.050,.0165,.0085),(.105,.036,.017)]
 top=timber('table',DARK,0,.62,.42,.9,.05,3.,.75,.40,1.15,.9,False,wander=1.1,lines=.75); used(top,2,300,1.0,1500); onwood(top,gathered(FT,LW.x,LW.y,LW.z,DROPS),2.6)
 g=grid(np.stack(list(np.meshgrid(np.linspace(-10,10,60),np.linspace(-9,9,60)))+[np.zeros((60,60))],-1),top,'table'); X_,Y_=np.meshgrid(np.linspace(-10,10,60),np.linspace(-9,9,60)); attr(g.data,'cu',(X_-FT.u[0])/(FT.u[-1]-FT.u[0])); attr(g.data,'cv',(Y_-FT.v[0])/(FT.v[-1]-FT.v[0]))
-if what!='bare': h=FT.surface(); grid(np.stack([FT.U,FT.V,h],-1),WATER,'film')
+if True: h=FT.surface(); grid(np.stack([FT.U,FT.V,h],-1),WATER,'film')
 # ---------------------------------------------------------------- the instrument: apricot wood, knobs in the holes
 GRO=[U((KX(i)+KX(i+1))/2,KY,ZT)[0] for i in (3,7)]      # burnt grooves part the knobs: the tone | the player | the room
 def tube():
@@ -133,17 +137,17 @@ def tube():
         n=120; A=np.linspace(0,2*np.pi,n,endpoint=False); y=HR*np.sin(A); z=np.sqrt(RB**2-y**2)-.078; rows=[np.stack([h+HR*1.012*np.cos(A),y*1.012,z+.006],-1),np.stack([h+HR*.985*np.cos(A),y*.985,z-.03],-1),np.stack([h+HR*.965*np.cos(A),y*.965,z-.30],-1),np.stack([h+HR*.96*np.cos(A),y*.96,z*0+RB-1.1],-1),np.stack([h+.01*np.cos(A),y*.01,z*0+RB-1.1],-1)]; w=grid(np.array(rows),wall,'well',True); w.parent=o
     return o
 T=tube()
-if what!='bare': h=FD.surface(); a_=FD.V/RB; q_=RB+h; o=grid(np.stack([FD.U,q_*np.sin(a_),q_*np.cos(a_)],-1),WATER,'film2'); o.location=(0,yb,ZC)
+if mode!='dry': h=FD.surface(); a_=FD.V/RB; q_=RB+h; o=grid(np.stack([FD.U,q_*np.sin(a_),q_*np.cos(a_)],-1),WATER,'film2'); o.location=(0,yb,ZC)
 ebony=timber('ebony',[(.0040,.0030,.0030),(.012,.0085,.0078),(.030,.020,.017)],0,2.6,.22,.55,.10,71.,.6,.18,1.6,.5,False); pearl=mat('pearl',(.62,.72,.80),.16,0,.10,14,rvar=.06,coat=1,emit=(.45,.75,1.),es=.32); silver=turned('silver',(.62,.60,.58),.26,.6,70)
-def knob(par,v,k=.366):
+def knob(par,v,k=.366,cap=True,point=True):
     pr=[(k*.99,-.70),(k*1.0,-.02),(k*1.0,.050),(k*.985,.082),(k*.950,.104),(k*.90,.110),(k*.855,.100),(k*.835,.086),(k*.815,.090),(k*.79,.096),(k*.55,.072),(k*.30,.060),(.002,.057)]
-    o=link(lathe(pr,ebony,160,sharp=60),'kn',None); o.parent=par; r_=link(lathe([(k*.873,.088),(k*.872,.1035),(k*.850,.1035),(k*.849,.088)],silver,160,sharp=50),'ri',None); r_.parent=o
+    o=link(lathe(pr,ebony,160,sharp=60),'kn',None); o.parent=par; o.hide_render=not cap; r_=link(lathe([(k*.873,.088),(k*.872,.1035),(k*.850,.1035),(k*.849,.088)],silver,160,sharp=50),'ri',None); r_.parent=o; r_.hide_render=not cap
     # the pointer: a tear of mother of pearl
-    n=64; t=np.linspace(0,2*np.pi,n,endpoint=False); L_=k*.52; w=k*.135; y=np.cos(t)*L_*.5; x=np.sin(t)*w*np.sin((t if True else t)/2)**1.7*1.25; bm=bmesh.new(); up=[bm.verts.new((a,k*.500-b,.100)) for a,b in zip(x,-y)]; lo=[bm.verts.new((a*1.05,k*.500-b*1.02,.055)) for a,b in zip(x,-y)]; bm.faces.new(up); [bm.faces.new((up[i],lo[i],lo[(i+1)%n],up[(i+1)%n])) for i in range(n)]; bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]); me=bpy.data.meshes.new('p'); bm.to_mesh(me); bm.free(); q=link(me,'po',pearl); q.parent=o
+    n=64; t=np.linspace(0,2*np.pi,n,endpoint=False); L_=k*.52; w=k*.135; y=np.cos(t)*L_*.5; x=np.sin(t)*w*np.sin((t if True else t)/2)**1.7*1.25; bm=bmesh.new(); up=[bm.verts.new((a,k*.500-b,.100)) for a,b in zip(x,-y)]; lo=[bm.verts.new((a*1.05,k*.500-b*1.02,.055)) for a,b in zip(x,-y)]; bm.faces.new(up); [bm.faces.new((up[i],lo[i],lo[(i+1)%n],up[(i+1)%n])) for i in range(n)]; bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]); me=bpy.data.meshes.new('p'); bm.to_mesh(me); bm.free(); q=link(me,'po',pearl); q.parent=o; q.hide_render=not point
     o.rotation_euler[2]=math.radians(135-270*v); return o
 VAL=[.72,.60,.45,.30,.62,.22,.60,.62,.0,.33,.50,.71]
-if what!='bare':
-    for i in range(NK): e=bpy.data.objects.new('e',None); s.collection.objects.link(e); e.location=(HX[i],yb,ZT-.050); knob(e,VAL[i])
+if mode in ('look','knobs','pointer'):
+    for i in range(NK) if mode!='pointer' else (5,): e=bpy.data.objects.new('e',None); s.collection.objects.link(e); e.location=(HX[i],yb,ZT-.050); knob(e,VAL[i] if LOOK else .5,cap=mode!='pointer',point=mode!='knobs')
 # ---------------------------------------------------------------- the reed: a piece of cane, round and bound at the left, pressed flat to two lips at the right
 def reedshape(t):      # t: x in the world -> half width, half height, how flat (0 a circle, 1 a lens)
     a=.84+.47*st(-4.6,.9,t)-.03*st(1.35,1.62,t)+.03*np.exp(-((t+5.35)/.12)**2); b=.84-.635*st(-4.8,.9,t)-.030*st(.9,1.62,t)+.03*np.exp(-((t+5.35)/.12)**2); return a,b,st(-4.4,1.0,t)
@@ -177,12 +181,12 @@ def bridle(x):
     global cordm; k0=cordm
     for d in (-.085,0,.085): pass
     return o
-if what!='bare': bridle(STOPS[0])
+BR=bridle(STOPS[0]+(STOPS[2]-STOPS[0])*K_/4) if mode in ('look','bridle','mask') else None
 # ---------------------------------------------------------------- the heavy drop: the true shape of water that lies on wax (Bashforth and Adams), a little out of round
 def lens(px,py,r,theta=100,bo=1.,n=96,z=0.,seed=0,name='lens',tail=0.):
     x,h=sessile(r,theta,bo); m=min(len(x),90 if r>.5 else 26); i=np.unique(np.linspace(0,len(x)-1,m).astype(int)); x,h=x[i],h[i]; x=np.append(x,x[-1]*.985); h=np.append(h,-.03); t=np.linspace(0,2*np.pi,n,endpoint=False); q=np.random.default_rng(seed); ph=q.uniform(0,6,4); w=1+(.010*np.sin(2*t+ph[0])+.008*np.sin(3*t+ph[1])+.004*np.sin(5*t+ph[2])); w=w*(1+tail*np.exp(-((((t-math.radians(180)+np.pi)%(2*np.pi))-np.pi)/.33)**2)); f=(x/x.max())[:,None]**2; W=1+(w[None]-1)*f
     a,b=U(px,py,0.); V=np.stack([a+x[:,None]*W*np.cos(t),b+x[:,None]*W*np.sin(t),np.repeat(h[:,None],n,1)+z],-1); return grid(V[::-1],WATER,name,True)
-if what!='bare':
+if True:
     lens(DX,DY,DR,96,9.,400 if fine else 260,name='kloss',seed=2)
     for k,(x,y,r_,th,bo) in enumerate(DROPS[1:]): o=lens(0,0,r_,th,bo,44,seed=k+50); o.location=(x-U(0,0)[0],y-U(0,0)[1],0)
 def rain_reed():
@@ -191,8 +195,9 @@ def rain_reed():
         x=r.uniform(-5.2,1.35); an=r.uniform(.35,math.pi-.35); q=min(.150,.045*(1-r.random())**-.60); w,h=(float(v) for v in reedpoint(np.array(x),np.array(an)))
         if any(abs(x-p-.80)<.60+q for p in STOPS) and abs(w)<.34+q or any(abs(x-p)<.20+q for p in STOPS): continue
         w2,h2=(float(v) for v in reedpoint(np.array(x),np.array(an+.01))); nr=Vector((0,-(h2-h),(w2-w))).normalized(); nr=nr if nr.z>0 else -nr; o=lens(0,0,q,88,.5,40,seed=n); o.data.transform(Matrix.Translation((-U(0,0)[0],-U(0,0)[1],-.004))); o.parent=R; o.location=(x,w,h); o.rotation_mode='QUATERNION'; o.rotation_quaternion=nr.to_track_quat('Z','Y'); n+=1
+    if not LOOK: return
     o=lens(0,0,.15,96,.8,64,seed=3); o.data.transform(Matrix.Translation((-U(0,0)[0],-U(0,0)[1],-.01))); o.parent=R; o.location=(RX1-.10,-.16,.150); o.scale=(1.25,.95,1.05)      # the tear at the lip, about to fall
-if what!='bare': rain_reed()
+rain_reed()
 a,b=U(1160,53),U(1466,15); link(cube(b[0]-a[0]+.05,b[1]-a[1]+.05,.10,mat('bezel',(.34,.33,.33),.30,1,.10,60,rvar=.10),.045),'bz',None,((a[0]+b[0])/2,(a[1]+b[1])/2,-.022)); link(cube(b[0]-a[0]-.02,b[1]-a[1]-.02,.10,mat('glass',(.0025,.0028,.0035),.06,0,0,rvar=.03,coat=1),.035),'gl',None,((a[0]+b[0])/2,(a[1]+b[1])/2,-.012))
 # ---------------------------------------------------------------- light: a tall window in the night, its bars stand in every drop; a candle far to the right
 def window(center,aim,w,h,col,e,nx=2,ny=3,bar=.09):
@@ -210,5 +215,11 @@ cam=bpy.data.cameras.new('c'); cam.sensor_width=36; cam.lens=36*DIST/15.; co=bpy
 r=s.render; r.resolution_x=1500; r.resolution_y=960; r.resolution_percentage=pct; s.cycles.max_bounces=10; s.cycles.transmission_bounces=8; s.cycles.glossy_bounces=4; s.cycles.diffuse_bounces=2; s.cycles.caustics_refractive=True; s.cycles.blur_glossy=.6; s.cycles.sample_clamp_indirect=6; s.cycles.use_adaptive_sampling=True; s.cycles.adaptive_threshold=.012; s.cycles.denoising_prefilter='ACCURATE'; s.cycles.denoising_input_passes='RGB_ALBEDO_NORMAL'
 suf=''
 if len(sys.argv)>8: x,y,w,h=map(float,sys.argv[5:9]); r.use_border=True; r.use_crop_to_border=True; r.border_min_x=x/1500; r.border_max_x=(x+w)/1500; r.border_min_y=1-(y+h)/960; r.border_max_y=1-y/960; suf=sys.argv[9] if len(sys.argv)>9 else ''
+if mode in ('mask','pointer'):
+    r.film_transparent=True
+    for o in s.objects:
+        if o.type=='MESH' and mode=='mask': o.is_holdout=o is not BR
+        if o.type=='MESH' and mode=='pointer' and o.name.split('.')[0] not in ('po','pane','flame'): o.hide_render=True
+r.image_settings.color_mode='RGBA'
 r.image_settings.file_format='OPEN_EXR'; r.image_settings.color_depth='16'; go(out+'/%s%s.exr'%(what,suf),spp)
-import json; json.dump(dict(kx=[KX(i) for i in range(NK)],ky=KY,disc=[DX,DY,DR]),open(out+'/scene.json','w'))
+
