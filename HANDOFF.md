@@ -1,13 +1,20 @@
 # HANDOFF - TRAUERKLOSS (duduk: the approved player of WUESTENWIND, coloured by real duduks, all calculated)
 
 ## State (25.12.2026)
-- Sound engine 3, `dsp/duduk.h`. One listening example is out (single tones, a bound lament in HIJAZ, the same with small gaps), waiting for the verdict. No plugin, no panel, no PR yet.
-- Engines 1 (computed, 23.12.) and 2 (recorded tones moved by a player, 24.12.) were given up: 1 did not convince, 2 is the way that was rejected on the ney for its note changes. Both only as a yardstick now: `tools/old`, `tools/recorded/breath.py`.
-- If yes: plugin from WUESTENWIND 1.1 (processor, SCALE, SPLIT, test, workflows are already here with the right names), a DAM switch, own panel: close up, hot, dark, more detail, never a wide landscape.
+- Sound engine 3, `dsp/duduk.h`. Example 1: "too soft, too tame". Since then harder and wilder (`beating`: a reed that slams, `bite`: the tongue, more and deeper sobs, throat); example 2 is out, waiting for the verdict. No plugin, no PR yet.
+- Panel: first picture of the new look is out, waiting for the verdict (`tools/design/tears.py` = the scene, `tears_draft.py` = writing, values and glow on top).
+- Engines 1 (computed) and 2 (recorded tones) were given up: `tools/old`, `tools/recorded/breath.py`, only a yardstick.
+
+## The panel (idea: a tear in the night; WUESTENWIND is dry and hot, this one is wet and cold)
+- One close picture, 1500 x 960: on dark lacquered wood the big reed (bound with cord), from whose lips a heavy drop has fallen = the disc of the scales (24 small drops around it are the quarter tones); below, across the whole width, the duduk itself with the 12 knobs in its finger holes: REED WOOD AIR WARM | LIFE SLIDE VIB RATE | DAM ROOM SIZE VOLUME.
+- The bridle on the reed slides to DUDUK, LOW or BASS (`STOPS`). DAM at 0 = off. Switches (SCALE, WHITE KEYS, SPLIT, MPE) are drops that light up.
+- One light colour, ice blue (water with light in it). Light: a barred window upper left and a candle at the right; both stand in every drop.
+- Live, planned: drops grow with the breath and run down, the heavy drop trembles with the vibrato, the tear at the lip falls with a sob. As in WUESTENWIND on its own thread, nothing while nobody plays.
+- Water: `Film` = height field, `gathered` = the light it gathers on the wood (caustics, worked out beside Blender). `python3 tears.py OUT 100 110 look` takes about 20 minutes on 2 cores; crops: `x y w h suffix`.
 
 ## Next step after a yes
-1. Copy src, CMakeLists, packaging, common, `ww_test` from WUESTENWIND main; namespace `tk`, code Trkl, `TK_TOOLS`.
-2. DAM: second player on ROOT, starts with the first note, ends after the last, never seems to breathe. Solo only, no POLY (as decided for the ney).
+1. Copy src, CMakeLists, packaging, common, `ww_test` from WUESTENWIND main; namespace `tk`, code Trkl, `TK_TOOLS`. Final pictures at 200 % (split over jobs), bridle and knobs as parts of their own.
+2. DAM: second player on ROOT, starts with the first note, ends after the last, never seems to breathe. Solo only, no POLY.
 3. PR with `test` + `hold` (Windows only). Release only after the owner's word.
 
 ## What the owner wants
@@ -25,7 +32,7 @@
 - The pitch moves on every sample (`dinc`), steps would tick on so pure a tone.
 
 ## Measured (ours against recorded real tones)
-- Overtones 1 to 9 in held tones: 0 -11 -16 -19 -34 -30 -36 -39 -40; real, by tone: 0 -6..-15 -14..-28 -14..-28 -30..-53 -29..-47 -17..-53 -29..-54 -23..-47.
+- Overtones 1 to 9 in held tones: 0 -9 -9 -12 -20 -19 -20 -26 -24 (harder than real on purpose; at REED .5 0 -11 -16 -19 -34 -30 -36 -39 -40); real, by tone: 0 -6..-15 -14..-28 -14..-28 -30..-53 -29..-47 -17..-53 -29..-54 -23..-47.
 - Tools: `tools/build.sh`, `demo.py OUT.wav`, `clicks.py`, `tuning.py` (1 cent), `recorded/inner.py`, `air.py`, `ref2.py`, `airlife.py`.
 
 ## Open

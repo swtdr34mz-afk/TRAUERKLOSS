@@ -12,21 +12,28 @@ def U(px,py,z=0.):      # the place in the world, at height z, that the camera s
 st=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1)); fine=pct>60
 rng=np.random.default_rng(11)
 # ---------------------------------------------------------------- wood: figure, grain, pores; wet = a coat with a skin of water
-def timber(name,ramp,along=0,sc=1.,rough=.34,coat=.7,crough=.10,seed=0.,pores=.5,bump=.35,figure=1.,warp=.35,char=True,spec=.5):
-    m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']; L=nt.links.new; tc=N_(nt,'TexCoord'); add=N_(nt,'VectorMath'); add.inputs[1].default_value=(seed*3.1,seed*1.7,seed*2.3); L(tc.outputs['Object'],add.inputs[0]); P=add.outputs[0]
+def timber(name,ramp,along=0,sc=1.,rough=.34,coat=.7,crough=.10,seed=0.,pores=.5,bump=.35,figure=1.,warp=.35,char=True,spec=.5,wander=.7,porew=.09,lines=.5,long_=1.,skin=False):
+    m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']; L=nt.links.new; tc=N_(nt,'TexCoord'); add=N_(nt,'VectorMath'); add.inputs[1].default_value=(seed*3.1,seed*1.7,seed*2.3); P=tc.outputs['Object']
+    if skin: ga,gb,cv_=N_(nt,'Attribute'),N_(nt,'Attribute'),N_(nt,'CombineXYZ'); ga.attribute_name='gx'; gb.attribute_name='gy'; L(ga.outputs['Fac'],cv_.inputs[0]); L(gb.outputs['Fac'],cv_.inputs[1]); P=cv_.outputs[0]      # (strands that follow the shape)
+    L(P,add.inputs[0]); P=add.outputs[0]
+    # the fibres wander a little, as a tree grows
+    mw=N_(nt,'Mapping'); k=[.9]*3; k[along]=.22; mw.inputs['Scale'].default_value=k; L(P,mw.inputs[0]); nw=N_(nt,'TexNoise'); nw.inputs['Scale'].default_value=1.; nw.inputs['Detail'].default_value=3; L(mw.outputs[0],nw.inputs['Vector']); su=N_(nt,'VectorMath'); su.operation='SUBTRACT'; su.inputs[1].default_value=(.5,.5,.5); L(nw.outputs['Color'],su.inputs[0]); mu=N_(nt,'VectorMath'); mu.operation='MULTIPLY'; k=[wander]*3; k[along]=0; mu.inputs[1].default_value=k; L(su.outputs[0],mu.inputs[0]); ad=N_(nt,'VectorMath'); L(P,ad.inputs[0]); L(mu.outputs[0],ad.inputs[1]); P=ad.outputs[0]
     def tex(stretch,scale,det=6,ro=.6,dist=0.):
         mp=N_(nt,'Mapping'); k=[1.,1.,1.]; k[along]=stretch; mp.inputs['Scale'].default_value=k; L(P,mp.inputs[0]); n=N_(nt,'TexNoise'); n.inputs['Scale'].default_value=scale*sc; n.inputs['Detail'].default_value=det; n.inputs['Roughness'].default_value=ro; n.inputs['Distortion'].default_value=dist; L(mp.outputs[0],n.inputs['Vector']); return n.outputs['Fac']
     def rng_(v,a,b_,c=0.,d=1.): q=N_(nt,'MapRange'); q.inputs[1].default_value=a; q.inputs[2].default_value=b_; q.inputs[3].default_value=c; q.inputs[4].default_value=d; L(v,q.inputs[0]); return q.outputs[0]
     def mth(op,a,b_): q=N_(nt,'Math'); q.operation=op; (setattr(q.inputs[0],'default_value',a) if isinstance(a,(int,float)) else L(a,q.inputs[0])); (setattr(q.inputs[1],'default_value',b_) if isinstance(b_,(int,float)) else L(b_,q.inputs[1])); return q.outputs[0]
     def mix(f,a,c,mode='MIX'): q=N_(nt,'Mix'); q.data_type='RGBA'; q.blend_type=mode; q.clamp_factor=True; L(f,q.inputs[0]) if not isinstance(f,(int,float)) else setattr(q.inputs[0],'default_value',f); L(a,q.inputs[6]); (setattr(q.inputs[7],'default_value',(*c,1)) if isinstance(c,tuple) else L(c,q.inputs[7])); return q.outputs[2]
     # year rings cut along the tree: bands that wander, close in some places and wide in others
-    big=tex(.07,.75,3,.5,warp); ring=N_(nt,'Math'); ring.operation='SINE'; L(mth('MULTIPLY',big,95.*figure),ring.inputs[0]); ring=rng_(ring.outputs[0],-1,1); ring=mth('POWER',ring,1.7)
-    fib=tex(.022,15,9,.68,.10); hair=tex(.010,70,6,.75); blot=tex(.30,.9,6,.62); por=tex(.055,46,3,.55); wave=tex(1.6,1.3,4,.5)      # wave: the light that runs across the grain
+    big=tex(.07,.75,3,.5,warp); ring=N_(nt,'Math'); ring.operation='FRACT'; L(mth('ADD',mth('MULTIPLY',big,19.*figure),mth('MULTIPLY',tex(.05,9,4,.6),.35)),ring.inputs[0]); ring=ring.outputs[0]; late=mth('MULTIPLY',rng_(ring,.45,.93),rng_(ring,1.,.965))      # every year ends in a dark, sharp line
+    fib=tex(.040*long_,17,10,.72,.10); hair=tex(.028*long_,95,7,.78); blot=tex(.30,.9,6,.62); por=tex(porew,78,2,.5); wave=tex(1.6,1.3,4,.5)      # wave: the light that runs across the grain
     ra=N_(nt,'ValToRGB'); E=ra.color_ramp.elements; E[0].position=.22; E[0].color=(*ramp[0],1); E[1].position=.80; E[1].color=(*ramp[-1],1)
     for k,c in enumerate(ramp[1:-1]): q=E.new(.22+.58*(k+1)/(len(ramp)-1)); q.color=(*c,1)
-    f=mth('ADD',mth('ADD',mth('MULTIPLY',fib,.40),mth('MULTIPLY',blot,.34)),mth('ADD',mth('MULTIPLY',ring,.17),mth('MULTIPLY',wave,.13))); L(f,ra.inputs[0]); col=ra.outputs[0]
-    col=mix(rng_(hair,.32,.70,.0,.34),col,(.20,.09,.04),'MULTIPLY'); po=mth('MULTIPLY',rng_(por,.60,.70),pores); col=mix(po,col,(.030,.010,.005))
+    f=mth('ADD',mth('ADD',mth('MULTIPLY',fib,.40),mth('MULTIPLY',blot,.34)),mth('ADD',mth('MULTIPLY',mth('SUBTRACT',1.,late),.17),mth('MULTIPLY',wave,.13))); L(f,ra.inputs[0]); col=ra.outputs[0]
+    col=mix(mth('MULTIPLY',late,lines),col,(.24,.12,.07),'MULTIPLY'); col=mix(rng_(hair,.36,.66,.0,.24 if skin else .55),col,(.22,.10,.05),'MULTIPLY'); po=mth('MULTIPLY',rng_(por,.625,.665),pores); col=mix(po,col,(.030,.010,.005))
+
     if char: at=N_(nt,'Attribute'); at.attribute_name='char'; col=mix(mth('MULTIPLY',at.outputs['Fac'],rng_(tex(.3,9,6,.7),.25,.62,.62,1.)),col,(.012,.0045,.003))
+    if skin:
+        ab=N_(nt,'Attribute'); ab.attribute_name='bark'; rb=N_(nt,'ValToRGB'); e=rb.color_ramp.elements; e[0].position=.30; e[0].color=(.16,.058,.015,1); e[1].position=.72; e[1].color=(.60,.32,.095,1); q=e.new(.46); q.color=(.42,.195,.050,1); L(mth('ADD',mth('MULTIPLY',tex(.45,2.6,8,.66),.75),mth('MULTIPLY',fib,.25)),rb.inputs[0]); col=mix(mth('ADD',mth('MULTIPLY',ab.outputs['Fac'],.62),.28),col,rb.outputs[0]); sp=rng_(tex(.7,11,3,.5),.66,.72); col=mix(mth('MULTIPLY',mth('MULTIPLY',sp,ab.outputs['Fac']),.55),col,(.10,.035,.012))
     L(col,b.inputs['Base Color']); h=mth('ADD',mth('MULTIPLY',fib,.30),mth('MULTIPLY',hair,.14)); h=mth('SUBTRACT',h,mth('MULTIPLY',po,.55)); bp=N_(nt,'Bump'); bp.inputs['Strength'].default_value=bump; bp.inputs['Distance'].default_value=.03/sc**.4; L(h,bp.inputs['Height']); L(bp.outputs[0],b.inputs['Normal'])
     L(rng_(fib,.3,.75,rough-.10,rough+.14),b.inputs['Roughness']); b.inputs['Specular IOR Level'].default_value=spec; b.inputs['Coat Weight'].default_value=coat; b.inputs['Coat IOR'].default_value=1.4
     sm=tex(.8,2.1,7,.66); L(rng_(sm,.36,.66,max(.02,crough-.05),crough+.16),b.inputs['Coat Roughness']); bp2=N_(nt,'Bump'); bp2.inputs['Strength'].default_value=.10; bp2.inputs['Distance'].default_value=.02; L(mth('ADD',mth('MULTIPLY',fib,.5),mth('MULTIPLY',tex(.7,5,3,.5),.5)),bp2.inputs['Height']); L(bp2.outputs[0],b.inputs['Coat Normal']); return m
@@ -55,13 +62,13 @@ class Film:
     def surface(f): h=nd.gaussian_filter(f.H,.8); return np.where(h>.004,h,-.02)
 # ---------------------------------------------------------------- where things are
 NK=12; KX=lambda i:105.5+111*i+34*(i//4); KY=772; RB=1.86; HR=.468; ZT=1.36; yb=U(0,KY,ZT)[1]; ZC=ZT-RB; HX=[U(KX(i),KY,ZT)[0] for i in range(NK)]
-REEDY=316; RX0,RX1=-9.2,1.62; Z0=.90; YR=U(0,REEDY,Z0+.25)[1]; DX,DY,DR=1215,322,1.86; cx,cy=U(DX,DY); WIN=(-14.6,9.8,11.8); LW=Vector(WIN).normalized()
+REEDY=316; RX0,RX1=-9.2,1.62; Z0=.90; YR=U(0,REEDY,1.75)[1]; DX,DY,DR=1215,322,1.86; cx,cy=U(DX,DY); WIN=(-15.1,10.2,12.2); LW=Vector(WIN).normalized()
 def sessile(r,theta=104,size=1.):      # the true shape of water that lies on wax (Bashforth and Adams). r: radius where it stands; size: how flat its weight presses it
     b=1.; bo=size; x=z=p=0.; ds=.004; P=[(0,0)]
     while p<math.radians(theta) and len(P)<9000: k=2/b+bo*z-(math.sin(p)/x if x>1e-6 else 1/b); x+=math.cos(p)*ds; z+=math.sin(p)*ds; p+=k*ds; P.append((x,z))
     P=np.array(P); q=r/P[-1,0]; return P[:,0]*q,(P[-1,1]-P[:,1])*q
 DROPS=[(cx,cy,DR,96,9.)]+[(cx+2.17*math.cos(math.radians(90-15*k)),cy+2.17*math.sin(math.radians(90-15*k)),.100 if k%2==0 else .062,92,.6) for k in range(24)]
-SW=(735,831,983,1076); DROPS+=[(*U(x,34),.082,92,.6) for x in SW]
+SW=(735,831,983,1076); DROPS+=[(*U(x,34),.094,92,.6) for x in SW]
 # ---------------------------------------------------------------- the rain on everything
 step=.0085 if fine else .013
 def rain_table():
@@ -100,16 +107,16 @@ def used(m,seed,n,k,dust=0):
     for i in range(dust): cv2.circle(du,(int(r.uniform(0,W_)*8),int(r.uniform(0,H_)*8)),int(8*r.uniform(.3,1.3)),float(r.uniform(.2,1)),-1,cv2.LINE_AA,3)
     q=bpy.data.images.new('u',W_,H_,float_buffer=True,is_data=True); q.pixels.foreach_set(np.stack([im,du,im,im],-1).ravel()); q.pack(); nt=m.node_tree; b=nt.nodes['Principled BSDF']; L=nt.links.new; a,c=N_(nt,'Attribute'),N_(nt,'Attribute'); a.attribute_name='cu'; c.attribute_name='cv'; v=N_(nt,'CombineXYZ'); L(a.outputs['Fac'],v.inputs[0]); L(c.outputs['Fac'],v.inputs[1]); t=N_(nt,'TexImage'); t.image=q; t.extension='EXTEND'; L(v.outputs[0],t.inputs[0]); sp=N_(nt,'SeparateColor'); L(t.outputs[0],sp.inputs[0])
     bp=b.inputs['Coat Normal'].links[0].from_node; ad=N_(nt,'Math'); ad.operation='MULTIPLY_ADD'; L(sp.outputs[0],ad.inputs[0]); ad.inputs[1].default_value=-k; L(bp.inputs['Height'].links[0].from_socket,ad.inputs[2]); L(ad.outputs[0],bp.inputs['Height']); bp.inputs['Strength'].default_value=.22
-    col=b.inputs['Base Color'].links[0].from_socket; mx=N_(nt,'Mix'); mx.data_type='RGBA'; ma=N_(nt,'Math'); ma.operation='MULTIPLY_ADD'; L(sp.outputs[0],ma.inputs[0]); ma.inputs[1].default_value=.10; mb=N_(nt,'Math'); mb.operation='MULTIPLY'; L(sp.outputs[1],mb.inputs[0]); mb.inputs[1].default_value=.55; L(mb.outputs[0],ma.inputs[2]); L(ma.outputs[0],mx.inputs[0]); L(col,mx.inputs[6]); mx.inputs[7].default_value=(.30,.27,.25,1); L(mx.outputs[2],b.inputs['Base Color'])
+    col=b.inputs['Base Color'].links[0].from_socket; mx=N_(nt,'Mix'); mx.data_type='RGBA'; ma=N_(nt,'Math'); ma.operation='MULTIPLY_ADD'; L(sp.outputs[0],ma.inputs[0]); ma.inputs[1].default_value=.055; mb=N_(nt,'Math'); mb.operation='MULTIPLY'; L(sp.outputs[1],mb.inputs[0]); mb.inputs[1].default_value=.55; L(mb.outputs[0],ma.inputs[2]); L(ma.outputs[0],mx.inputs[0]); L(col,mx.inputs[6]); mx.inputs[7].default_value=(.30,.27,.25,1); L(mx.outputs[2],b.inputs['Base Color'])
 # ---------------------------------------------------------------- the table: old dark wood under lacquer
 APR=[(.090,.022,.008),(.27,.078,.022),(.47,.170,.050),(.66,.29,.095)]; DARK=[(.0040,.0018,.0016),(.017,.0062,.0042),(.050,.0165,.0085),(.105,.036,.017)]
-top=timber('table',DARK,0,.55,.42,.9,.05,3.,.35,.25,1.0,.5,False); used(top,2,420,1.6,1500); onwood(top,gathered(FT,LW.x,LW.y,LW.z,DROPS),2.6)
+top=timber('table',DARK,0,.62,.42,.9,.05,3.,.75,.40,1.15,.9,False,wander=1.1,lines=.75); used(top,2,300,1.0,1500); onwood(top,gathered(FT,LW.x,LW.y,LW.z,DROPS),2.6)
 g=grid(np.stack(list(np.meshgrid(np.linspace(-10,10,60),np.linspace(-9,9,60)))+[np.zeros((60,60))],-1),top,'table'); X_,Y_=np.meshgrid(np.linspace(-10,10,60),np.linspace(-9,9,60)); attr(g.data,'cu',(X_-FT.u[0])/(FT.u[-1]-FT.u[0])); attr(g.data,'cv',(Y_-FT.v[0])/(FT.v[-1]-FT.v[0]))
 if what!='bare': h=FT.surface(); grid(np.stack([FT.U,FT.V,h],-1),WATER,'film')
 # ---------------------------------------------------------------- the instrument: apricot wood, knobs in the holes
 GRO=[U((KX(i)+KX(i+1))/2,KY,ZT)[0] for i in (3,7)]      # burnt grooves part the knobs: the tone | the player | the room
 def tube():
-    m=timber('apricot',APR,0,.62,.30,.85,.09,21.,.65,.40,1.15,.42); TH=FD.V/RB; used(m,5,260,1.2,500); onwood(m,gathered(FD,LW.x,LW.y*np.cos(TH)-LW.z*np.sin(TH),LW.z*np.cos(TH)+LW.y*np.sin(TH)),.50); nx,na=(2400,560) if fine else (1200,300); X=np.linspace(-9,9,nx); A=np.linspace(-1.9,1.9,na); XX,AA=np.meshgrid(X,A); R=RB*(1+.003*np.sin(XX*.7+1)); c=np.zeros_like(XX)
+    m=timber('apricot',APR,0,.62,.30,.85,.09,21.,.75,.45,1.2,.75,wander=1.0,lines=.62); TH=FD.V/RB; used(m,5,260,1.2,500); onwood(m,gathered(FD,LW.x,LW.y*np.cos(TH)-LW.z*np.sin(TH),LW.z*np.cos(TH)+LW.y*np.sin(TH)),.34); nx,na=(2400,560) if fine else (1200,300); X=np.linspace(-9,9,nx); A=np.linspace(-1.9,1.9,na); XX,AA=np.meshgrid(X,A); R=RB*(1+.003*np.sin(XX*.7+1)); c=np.zeros_like(XX)
     for gx in GRO:
         for d in (-.055,.055): R=R-.030*np.exp(-((XX-gx-d)/.017)**2); c=np.maximum(c,np.exp(-((XX-gx-d)/.021)**4))
         R=R+.012*np.exp(-((XX-gx)/.03)**4)
@@ -139,19 +146,19 @@ if what!='bare':
     for i in range(NK): e=bpy.data.objects.new('e',None); s.collection.objects.link(e); e.location=(HX[i],yb,ZT-.050); knob(e,VAL[i])
 # ---------------------------------------------------------------- the reed: a piece of cane, round and bound at the left, pressed flat to two lips at the right
 def reedshape(t):      # t: x in the world -> half width, half height, how flat (0 a circle, 1 a lens)
-    a=.86+.62*st(-4.9,1.5,t)-.05*st(1.35,1.62,t)+.03*np.exp(-((t+5.35)/.12)**2); b=.86-.655*st(-5.0,.9,t)-.030*st(.9,1.62,t)+.03*np.exp(-((t+5.35)/.12)**2); return a,b,st(-4.4,1.0,t)
+    a=.84+.47*st(-4.6,.9,t)-.03*st(1.35,1.62,t)+.03*np.exp(-((t+5.35)/.12)**2); b=.84-.635*st(-4.8,.9,t)-.030*st(.9,1.62,t)+.03*np.exp(-((t+5.35)/.12)**2); return a,b,st(-4.4,1.0,t)
 def reedpoint(t,an):
     a,b,q=reedshape(t); c,s_=np.cos(an),np.sin(an); w=a*np.sign(c)*np.abs(c)**(1-.16*q); hz=np.sign(s_)*b*((1-q)*np.abs(s_)+q*np.clip(1-np.abs(np.clip(w/a,-1,1))**2.3,0,1)); return w,hz      # w across, hz up
-PITCH=math.radians(-13)
+PITCH=math.radians(-7.5); PIV=-7.6      # it lies on its bound end, the lips are lifted a little
 def reed():
-    CANE=[(.105,.040,.012),(.31,.140,.042),(.52,.285,.100),(.70,.45,.200)]; m=timber('cane',CANE,0,1.35,.42,.55,.15,8.,.16,.75,.10,.05); nx,na=(2000,420) if fine else (1000,220); X=np.linspace(RX0,RX1,nx); A=np.linspace(0,2*np.pi,na,endpoint=False); XX,AA=np.meshgrid(X,A); w,h=reedpoint(XX,AA)
+    CANE=[(.13,.046,.012),(.36,.155,.040),(.60,.31,.092),(.76,.46,.17)]; m=timber('cane',CANE,0,1.35,.36,.75,.11,8.,.26,.55,.05,.05,wander=.05,porew=.012,lines=.0,long_=.16,skin=True); nx,na=(2000,420) if fine else (1000,220); X=np.linspace(RX0,RX1,nx); A=np.linspace(0,2*np.pi,na,endpoint=False); XX,AA=np.meshgrid(X,A); w,h=reedpoint(XX,AA)
     rr=np.random.default_rng(5); n1=nd.gaussian_filter(rr.normal(size=XX.shape),(1.2,60),mode=('wrap','nearest')); n1/=n1.std(); n2=nd.gaussian_filter(rr.normal(size=XX.shape),(9,90),mode=('wrap','nearest')); n2/=n2.std(); k=1+.0045*n1+.006*n2      # the strands of the cane stand out where it is scraped
-    ed=-2.05+.62*np.cos(2*AA)*1.0+.10*n2; sk=st(-.05,.05,XX-ed); k=k*(1-.020*sk)      # where the bark was cut away: a step, lower and paler beyond it
-    bow=lambda w_,a_:-.17*np.clip(np.abs(w_)/a_,0,1)**2.6; V=np.stack([XX+bow(w,1.5)*st(-.2,1.62,XX),w*k,h*k],-1); V=V.transpose(1,0,2)[:,::-1]; o=grid(V,m,'reed',True); tip=.30*st(.35,1.25,XX+.10*n2)+.55*st(1.30,1.62,XX+.04*n2); c=np.maximum(tip,.55*np.exp(-((XX-ed)/.035)**2)); c=np.maximum(c,.35*(1-sk)*np.clip(n2,0,1.5)); c=np.maximum(c,.75*np.exp(-((XX+5.35)/.05)**2)); attr(o.data,'char',c.T[:,::-1])
+    ed=.42+.62*np.abs(np.cos(AA))**1.6+.04*n2; sk=st(-.05,.05,XX-ed); k=k*(1-.020*sk)      # where the bark was cut away: a step, lower and paler beyond it
+    bow=lambda w_,a_:-.07*np.clip(np.abs(w_)/a_,0,1)**2.4; SL=1.05; V=np.stack([XX+bow(w,1.28)*st(-.2,1.62,XX)-SL*h*st(1.0,1.62,XX),w*k,h*k],-1); V=V.transpose(1,0,2)[:,::-1]; o=grid(V,m,'reed',True); tip=.14*st(.70,1.30,XX+.10*n2)+.62*st(1.40,1.62,XX+.035*n2); c=np.maximum(tip,.55*np.exp(-((XX-ed)/.035)**2)); c=np.maximum(c,.10*(1-sk)*np.clip(n2,0,1.5)); c=np.maximum(c,.75*np.exp(-((XX+5.35)/.05)**2)); attr(o.data,'char',c.T[:,::-1]); attr(o.data,'bark',(1-sk).T[:,::-1]); attr(o.data,'gx',XX.T[:,::-1]); attr(o.data,'gy',(np.where(AA<np.pi,AA,2*np.pi-AA)*.95).T[:,::-1])
     # the mouth: the two lips have a thickness, between them it is dark
     f=[]; 
-    for sc_,dx in ((1,0),(.965,.012),(.93,.0),(.90,-.05),(.86,-.9)): a,b=reedpoint(np.full(na,RX1),A); in_=np.where(sc_<1,1-(1-sc_)*2.6,1); f.append(np.stack([RX1+dx+bow(a,1.5),a*sc_,b*in_],-1)[::-1])
-    e=grid(np.array(f),m,'mouth',True); attr(e.data,'char',np.repeat(np.array([.8,.7,.75,1,1]),na)); e.parent=o; o.location=(0,YR,Z0); o.rotation_euler=(0,PITCH,0); return o
+    for sc_,dx in ((1,0),(.985,.014),(.955,.012),(.93,-.02),(.90,-.9)): a,b=reedpoint(np.full(na,RX1),A); in_=np.where(sc_<1,1-(1-sc_)*5.2,1); f.append(np.stack([RX1+dx+bow(a,1.28)-SL*b*in_,a*sc_,b*in_],-1)[::-1])
+    e=grid(np.array(f),m,'mouth',True); dk=mat('dark',(.012,.004,.002),.7,rvar=0); e.data.materials.append(dk); [setattr(q_,'material_index',1) for q_ in e.data.polygons if q_.index>=3*na]; attr(e.data,'gx',np.repeat(RX1+.05*np.arange(5),na)); attr(e.data,'gy',np.tile((np.where(A<np.pi,A,2*np.pi-A)*.95)[::-1],5)); attr(e.data,'char',np.repeat(np.array([.72,.55,.62,.97,1]),na)); e.parent=o; ZP=.90; o.rotation_euler=(0,PITCH,0); o.location=(PIV-PIV*math.cos(PITCH),YR,ZP+PIV*math.sin(PITCH)); return o
 R=reed()
 # the cord that binds it: waxed, dark red, wound turn by turn
 cordm=mat('cord',(.085,.010,.012),.42,0,.5,55,rvar=.12,coat=.35,cvar=.25,stretch=(1,1,1))
@@ -162,7 +169,7 @@ def cord(x0,x1,d,par,grow=1.0):
         dd=d*(1+.05*r_.normal()); cx=x+(t/(2*np.pi)-.5)*(x1-x0)/n+.10*d*np.sin(t*2+k); V=np.stack([np.stack([cx+(dd+tw*np.sin(c_+t*40))*np.cos(c_),w*(1+(d*.75+dd*np.sin(c_))/a)*grow,h*(1+(d*.75+dd*np.sin(c_))/b)*grow],-1) for c_ in c]); V=np.concatenate([V,V[:1]]); o=grid(V,cordm,'cord',True); o.parent=par
 cord(-7.9,-5.55,.052,R)
 # the bridle: a split strip of cane around the lips, tied with thread; it slides from instrument to instrument
-STOPS=[-3.36,-1.80,-.24]
+STOPS=[-4.30,-2.72,-1.14]
 def bridle(x):
     m=timber('strip',[(.10,.035,.012),(.26,.105,.034),(.42,.20,.072)],1,1.8,.40,.6,.12,33.,.5,.4,.6,.05,False); t=np.linspace(0,2*np.pi,300,endpoint=False); rows=[]
     for u,h in ((-.125,.0),(-.128,.045),(-.105,.078),(-.06,.088),(0,.080),(.06,.088),(.105,.078),(.128,.045),(.125,.0)): a,b,q=reedshape(x+u); w,z=reedpoint(np.full_like(t,x+u),t); rows.append(np.stack([np.full_like(t,x+u)+.010*np.sin(t*3+u*9),w*(1+(h+.012)/a),z*(1+(h+.012)/b)],-1))
@@ -180,11 +187,11 @@ if what!='bare':
     for k,(x,y,r_,th,bo) in enumerate(DROPS[1:]): o=lens(0,0,r_,th,bo,44,seed=k+50); o.location=(x-U(0,0)[0],y-U(0,0)[1],0)
 def rain_reed():
     r=np.random.default_rng(21); n=0
-    while n<80:
-        x=r.uniform(-5.2,1.35); an=r.uniform(.35,math.pi-.35); q=min(.115,.018*(1-r.random())**-.60); w,h=(float(v) for v in reedpoint(np.array(x),np.array(an)))
-        if any(abs(x-p-.80)<.55+q for p in STOPS) and abs(w)<.32+q or any(abs(x-p)<.20+q for p in STOPS): continue
+    while n<17:
+        x=r.uniform(-5.2,1.35); an=r.uniform(.35,math.pi-.35); q=min(.150,.045*(1-r.random())**-.60); w,h=(float(v) for v in reedpoint(np.array(x),np.array(an)))
+        if any(abs(x-p-.80)<.60+q for p in STOPS) and abs(w)<.34+q or any(abs(x-p)<.20+q for p in STOPS): continue
         w2,h2=(float(v) for v in reedpoint(np.array(x),np.array(an+.01))); nr=Vector((0,-(h2-h),(w2-w))).normalized(); nr=nr if nr.z>0 else -nr; o=lens(0,0,q,88,.5,40,seed=n); o.data.transform(Matrix.Translation((-U(0,0)[0],-U(0,0)[1],-.004))); o.parent=R; o.location=(x,w,h); o.rotation_mode='QUATERNION'; o.rotation_quaternion=nr.to_track_quat('Z','Y'); n+=1
-    o=lens(0,0,.15,96,.8,64,seed=3); o.data.transform(Matrix.Translation((-U(0,0)[0],-U(0,0)[1],-.01))); o.parent=R; o.location=(RX1-.02,-.10,.110); o.scale=(1.25,.95,1.05)      # the tear at the lip, about to fall
+    o=lens(0,0,.15,96,.8,64,seed=3); o.data.transform(Matrix.Translation((-U(0,0)[0],-U(0,0)[1],-.01))); o.parent=R; o.location=(RX1-.10,-.16,.150); o.scale=(1.25,.95,1.05)      # the tear at the lip, about to fall
 if what!='bare': rain_reed()
 a,b=U(1160,53),U(1466,15); link(cube(b[0]-a[0]+.05,b[1]-a[1]+.05,.10,mat('bezel',(.34,.33,.33),.30,1,.10,60,rvar=.10),.045),'bz',None,((a[0]+b[0])/2,(a[1]+b[1])/2,-.022)); link(cube(b[0]-a[0]-.02,b[1]-a[1]-.02,.10,mat('glass',(.0025,.0028,.0035),.06,0,0,rvar=.03,coat=1),.035),'gl',None,((a[0]+b[0])/2,(a[1]+b[1])/2,-.012))
 # ---------------------------------------------------------------- light: a tall window in the night, its bars stand in every drop; a candle far to the right
@@ -196,7 +203,7 @@ def window(center,aim,w,h,col,e,nx=2,ny=3,bar=.09):
 window(WIN,(-.6,.2,.6),5.4,8.1,(.56,.76,1.),44.)
 fm=bpy.data.materials.new('flame'); fm.use_nodes=True; nt=fm.node_tree; nt.nodes.clear(); em=N_(nt,'Emission'); em.inputs[0].default_value=(1,.44,.13,1); em.inputs[1].default_value=95; o_=N_(nt,'OutputMaterial'); nt.links.new(em.outputs[0],o_.inputs[0]); q=link(lathe([(.02,-1.1),(.30,-.85),(.44,-.45),(.42,-.05),(.28,.45),(.13,.95),(.03,1.45),(.002,1.6)],fm,40),'flame',None,(10.4,-5.4,4.6)); q.visible_camera=False      # a candle: its flame stands in every drop
 area((2.,10.,2.6),(0,0,.8),12,1.0,170,(.35,.55,1.),False)      # a rim from behind
-window((3.5,15.5,4.6),(1.5,1.0,.6),6.5,2.0,(.50,.70,1.),13.,5,1,.10)      # a second, far window low behind it: the upper edge of everything that is round
+window((1.9,15.5,4.6),(1.5,1.0,.6),3.6,2.0,(.50,.70,1.),20.,3,1,.10)      # a second, far window low behind it: the upper edge of everything that is round
 world((.030,.045,.075),.55)
 # ---------------------------------------------------------------- camera: high, tilted, a long lens
 cam=bpy.data.cameras.new('c'); cam.sensor_width=36; cam.lens=36*DIST/15.; co=bpy.data.objects.new('c',cam); s.collection.objects.link(co); s.camera=co; co.location=(0,-math.sin(TILT)*DIST,math.cos(TILT)*DIST); co.rotation_euler=(TILT,0,0); cam.dof.use_dof=True; cam.dof.focus_distance=DIST-1.0; cam.dof.aperture_fstop=2.4
