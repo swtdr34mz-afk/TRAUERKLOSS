@@ -1,0 +1,35 @@
+# the panel's pictures, rendered in shares side by side (tools/design/jobs.txt). Runs only when a branch art/... is pushed.
+name: art
+on:
+  push:
+    branches: ['art/**']
+permissions:
+  contents: read
+concurrency:
+  group: art-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        # (all of them stand in jobs.txt; here only those whose picture changes)
+        job: [p20, p21, p22, p23, dry, pt, t0, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: tools/design/jobs.txt
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 >/dev/null
+          pip install -q bpy==5.3.1 scipy opencv-python-headless OpenEXR
+      - run: sh tools/design/job.sh "$PWD/out" ${{ matrix.job }} && ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: art-${{ matrix.job }}
+          path: out/*.exr
+          retention-days: 5

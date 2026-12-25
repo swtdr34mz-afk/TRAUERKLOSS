@@ -1,0 +1,13 @@
+{
+  "swtdCard": 1,
+  "plugin": "TRAUERKLOSS",
+  "shelf": "INSTR",
+  "kind": "wind",
+  "tile": { "code": "TRK", "name": "TRAUER KLOSS", "body": "#23150f", "accent": "#6fd3ff" },
+  "pitch": "mpe",
+  "tip": {
+    "roles": ["lead"],
+    "genres": ["weird"],
+    "text": "TRAUERKLOSS is a duduk that cries. One slow line over a held root, and the room goes quiet."
+  }
+}
