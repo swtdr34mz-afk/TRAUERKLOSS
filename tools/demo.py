@@ -14,7 +14,7 @@ lament=[[(2.7,64,.72),(.24,F_,.74),(.42,64,.70),(.55,62,.66),(2.9,60,.68),(.22,6
  [(.42,59,.62),(.42,60,.68),(.55,62,.74),(2.6,64,.86),(.20,F_,.86),(.36,64,.82),(.5,F_,.86),(2.7,G_,.94),(.20,69,.9),(.40,G_,.84),(.40,F_,.78),(2.6,64,.74)],(.8,),
  [(.9,G_,.84),(2.5,69,.98),(.34,G_,.86),(.40,F_,.80),(.20,G_,.78),(.44,F_,.76),(.5,64,.72),(.20,F_,.70),(.5,64,.68),(.6,62,.66),(4.6,64,.62)],(1.2,)]
 short=lament[2:]
-SET=dict(inst=0,air=.5,vib=.6,vibhz=5.5,wood=.6,reed=.58,warm=.4,life=.55,slide=0,room=.22,size=.5,vol=.2)
+SET=dict(inst=0,air=.5,vib=.6,vibhz=5.5,wood=.6,reed=.58,warm=.4,life=.55,slide=0,room=.22,size=.5,vol=.15)
 def piece(part=None,seed=1):
     r=np.random.default_rng(seed); ev,t=line(single,.3,0,r); m=[t]; e,t=line(lament,t,.015,r); ev+=e; m.append(t); e,t=line(short,t,-.035,r); return ev+e,t,m
 if __name__=='__main__':

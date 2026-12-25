@@ -18,7 +18,7 @@
 
 ## The engine: what is different from dsp/ney.h
 - `sheet`: one measured row per key (`tools/table.py DIR`, wavs decoded from `res/notes`), `SLOPE` = how much faster than the tone each overtone grows. REED .5 = measured, more = the reed beats harder.
-- `bloom` + `opens`: a held tone starts covered and opens by 5 dB (800 Hz) to 17 dB (top), the level stays. Closes with every new note.
+- `bloom` + `opens`: a held tone starts covered and opens by 5 dB (800 Hz) to 17 dB (top), the level stays (what the overtones gain, the whole gives back). Closes with every new note.
 - `event`: no octave; the sob instead (kind 4): the lip lets go by a half tone and finds back slowly. Kind 3: the lip sags.
 - Vibrato late, 5.5 Hz, about 35 cents, mostly in the overtones (`vg`). The ground tone hardly moves (`mids`, `quick`), the pitch hardly trembles (`JM`).
 - `scoop`: found from below, only after a rest. `hush`: a fading tone makes room for the next; gaps up to 60 ms stay one breath.
