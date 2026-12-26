@@ -13,6 +13,7 @@
 - `src/Tears.h` the living water (no JUCE): drops in lanes between the knobs, the tear at the lips (falls with a sob or at the end of a line), waves in the heavy drop. `Rain` in the editor runs it on its own thread, only while somebody plays; a host that stops asking for sound counts as silence (`beat`).
 - `src/PluginEditor.*` the panel, `src/Keys.h` places (written by `tears_assets.py`, never by hand), `src/TipsText.h`, `src/ManualText.h`.
 - Pictures: `tools/design/tears.py` (Blender scene), a push to `art/...` renders `jobs.txt` in parts (about 7 minutes), then `python3 -W ignore tears_assets.py DIR ../../res/gui`.
+- The row of knobs (26.12.2026, wished further apart): 118 from knob to knob, 144 over a groove, caps at 92 % (`KX`, `KF` in `tears.py` and `tears_assets.py`, `KNOB_F` in `Keys.h`). `art.yml` renders all jobs again.
 - Knobs: `tools/design/gold.py` (gold, lapis, a tear of crystal). A cap comes round eight times, so 20 pictures over 45 degrees (`turns.jpg`) turn it while the light stands still; the tear has 37 pictures (`pointer.png`); `Control::make` melts one into the next and adds each knob's own wear.
 - Test: `cmake -B build -DTK_TOOLS=ON`, target `tk_test`, `xvfb-run -a tk_test shots`; `paint_bench` = time per picture.
 
