@@ -25,6 +25,10 @@ inline const Def DEF[NPARAM] = {
     { "scale", "SCALE", 0, 1, 1, "" }, { "white", "WHITE KEYS", 0, 1, 0, "" }, { "maqam", "MAQAM", 0, maqam::NSCALES - 1, 0, "" }, { "root", "ROOT", 0, 11, 2, "" }, { "split", "SPLIT", 0, 1, 1, "" } };
 /* SPLIT: every tone goes to the highest duduk that can really play it: DUDUK from F#3, LOW DUDUK from C#3, BASS DUDUK below */
 inline int dudukFor(int key) { for (int i = 0; i < NINSTR; i++) if (key >= tk::alive::BOTTOM[i]) return i; return NINSTR - 1; }
+/* BREATH, what blows the instrument: AUTO (velocity, and pressure, CC 2 and CC 11 on top), AFTERTOUCH alone, or one CC alone. It belongs to the player's controller, so it is kept with the project and not with a sound */
+enum { BREATH_TOUCH = -2, BREATH_AUTO = -1 };
+juce::String breathName(int by);
+inline bool canBlow(int cc) { return cc > 0 && cc < 120 && cc != 32 && cc != 6 && cc != 38 && cc != 64 && !(cc >= 96 && cc <= 101); }
 struct Set { int p; float v; };
 struct Preset { const char *name; std::vector<Set> set; };
 inline const std::vector<Preset> &presets()
@@ -77,6 +81,11 @@ public:
     bool droning() const { return damShown.load(); }
     juce::String userName() const { const juce::ScopedLock l(nameLock); return user; }
     void setUserName(const juce::String &n) { const juce::ScopedLock l(nameLock); user = n; }
+    int breathBy() const { return by.load(); }
+    void setBreath(int b) { learning = false; blownShown = -1.f; by = b == tkp::BREATH_TOUCH || b == tkp::BREATH_AUTO || tkp::canBlow(b) ? b : tkp::BREATH_AUTO; }
+    void learnBreath(bool on) { learning = on; }                        /* the next CC that moves is the breath */
+    bool learnsBreath() const { return learning.load(); }
+    float blownNow() const { return blownShown.load(); }               /* what the chosen CC says, -1: none chosen or it never moved */
     double uiScale = 0.0;
     std::atomic<int> program { 0 };
     juce::AudioProcessorValueTreeState apvts;
@@ -88,12 +97,14 @@ private:
     int wanted() const { return value(tkp::SPLIT) > .5f ? -1 : juce::roundToInt(value(tkp::INST)); }      /* which duduk plays; -1: each key its own */
     int dudukOf(int key) const { return instNow < 0 ? tkp::dudukFor(key) : instNow; }
     void holdTone();
+    bool breathe(const juce::MidiMessage &);
     void silence(); void choose(); void controls(); void render(float *, float *, int);
     void tellScale();
     tk::alive::Players solo, dam; int damKey = -1; float damLeft = 0, damLevel = 0; maqam::Tone tone[128] {}; std::atomic<uint32_t> tones { 0 };
     struct Down { int note = 0; float vel = 0; int ch = 1; };
     Down held[32]; int nheld = 0; bool pedal = false, waits[128] {}, isDown[128] {}; int soloNote = -1, instNow = 0;
     float cc2 = 1, cc11 = 1, wheel = 0, press1 = 0, vol = 1, exprNow = 1, ease = 1; int untilControls = 0;
+    std::atomic<int> by { tkp::BREATH_AUTO }; std::atomic<bool> learning { false }; std::atomic<float> blownShown { -1 }; int byWas = tkp::BREATH_AUTO; float blowTo = -1, blowNow = -1;
     juce::RangedAudioParameter *params[tkp::NPARAM] {}; std::atomic<float> *raw[tkp::NPARAM] {};
     std::atomic<float> breathShown[3] {}, vibShown { 0 }; std::atomic<int> instShown { 0 }, sobs { 0 }, blocks { 0 }; std::atomic<bool> damShown { false }; int eventBefore = 0;
     juce::CriticalSection nameLock; juce::String user; std::vector<float> L, R;

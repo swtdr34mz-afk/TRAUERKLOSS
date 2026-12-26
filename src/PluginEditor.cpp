@@ -244,11 +244,12 @@ void Rain::draw(juce::Graphics &g)
     if (g.getClipBounds().getHeight() > 300) pace += (.0025f * (float)(juce::Time::getMillisecondCounterHiRes() - began) - pace) * .2f;      /* never more than four tenths of the window's time: a slow computer gets fewer pictures */
 }
 
-Panel::Panel(TrauerklossProcessor &p) : proc(p), window(*this), rain(*this)
+Panel::Panel(TrauerklossProcessor &p) : proc(p), window(*this), breath(*this), rain(*this)
 {
     setSize(W, H); setOpaque(true);
     { const auto m = pics::data("KufamName_ttf"); face = juce::Typeface::createSystemTypefaceFor(m.getData(), m.getSize()); }
     window.setBounds(0, 0, W, 606); addAndMakeVisible(window);
+    breath.setBounds(W / 2 - 150, 508, 300, 46); addAndMakeVisible(breath);
     auto bead = [&](int pr, juce::Rectangle<int> r) { addAndMakeVisible(beads.add(new Bead(*this, pr, r))); }; bead(SCALE, { 720, 19, 90, 30 }); bead(WHITE, { 816, 19, 146, 30 }); bead(SPLIT, { 968, 19, 86, 30 }); bead(MPE, { 1061, 19, 74, 30 });
     for (int i = 0; i < 12; i++) { auto *c = controls.add(new Control(*this, i, rowK[i])); c->setBounds(juce::roundToInt(KNOB_X[i] - Control::SIDE * .5f), (int)KNOB_Y - Control::SIDE / 2, Control::SIDE, Control::SIDE); addAndMakeVisible(c); }
     help.withZoom().withManual(kManual, "TRAUERKLOSS"); help.setBounds(310, 20, 28, 28); addAndMakeVisible(help); kofi.setBounds(346, 20, 28, 28); addAndMakeVisible(kofi);
@@ -349,6 +350,31 @@ void Panel::mouseDown(const juce::MouseEvent &e)
     else if (DISPLAY.contains(at)) menu();
     else done(false);
 }
+void Breath::tick()
+{
+    const auto t = panel.proc.learnsBreath() ? juce::String("MOVE A CONTROL") : breathName(panel.proc.breathBy()); const float l = panel.proc.blownNow();
+    if (t != says || std::abs(l - level) > .004f) { says = t; level = l; repaint(); }
+}
+void Breath::paint(juce::Graphics &g)
+{
+    if (says.isEmpty()) says = breathName(panel.proc.breathBy());
+    const auto f = panel.font(19, .06f); const float a = juce::GlyphArrangement::getStringWidth(f, "BREATH"), b = juce::GlyphArrangement::getStringWidth(f, says), gap = 14, w = (float)getWidth(), x = (w - a - gap - b) * .5f, y = 6, h = 26;
+    g.setFont(f); g.setColour(PEARL.withAlpha(isMouseOver() ? 1.f : .86f)); g.drawText("BREATH", juce::Rectangle<float>(x, y, a + 4, h), juce::Justification::centredLeft, false);
+    panel.hotText(g, says, { x + a + gap - 1, y, b + 2, h }, 19, .06f, 1);
+    if (level < 0) return;
+    const juce::Rectangle<float> r(w * .5f - 90, 37, 180, 2); g.setColour(PEARL.withAlpha(.20f)); g.fillRoundedRectangle(r, 1);
+    if (level > .005f) { const auto q = r.withWidth(juce::jmax(2.f, 180 * level)); for (float e = 5; e > .5f; e -= 1) { g.setColour(ICE.withAlpha(.055f)); g.fillRoundedRectangle(q.expanded(e), 1 + e); } g.setColour(INK); g.fillRoundedRectangle(q, 1); }
+}
+void Breath::mouseDown(const juce::MouseEvent &)
+{
+    auto &p = panel.proc; if (p.learnsBreath()) { p.learnBreath(false); return; }
+    enum { LEARN = 1000, OF = 10 }; const int now = p.breathBy(); juce::PopupMenu m; auto add = [&](int by, const juce::String &t) { m.addItem(OF + by, t, true, by == now); };
+    m.addSectionHeader("WHAT BLOWS THE DUDUK"); add(BREATH_AUTO, "Auto: velocity, with pressure, CC 2 and CC 11"); add(BREATH_TOUCH, "Aftertouch"); add(1, "Mod wheel (CC 1)"); add(2, "Breath controller (CC 2)"); add(11, "Expression (CC 11)");
+    if (now > 0 && now != 1 && now != 2 && now != 11) add(now, breathName(now));
+    m.addSeparator(); m.addItem(LEARN, "Learn: move any controller");
+    juce::Component::SafePointer<Breath> me(this);
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [me](int r) { if (me == nullptr || r == 0) return; if (r == LEARN) me->panel.proc.learnBreath(true); else me->panel.proc.setBreath(r - OF); });
+}
 /* the two helpers are let into the wood like the writing */
 void Help::paint(juce::Graphics &g)
 {
@@ -367,7 +393,7 @@ void Panel::tick(float dt)
     const auto m = getMouseXYRelative(); const bool looked = m != mouse && getLocalBounds().contains(m); mouse = m; float breath = 0;
     if (const int b = proc.beat(); b != beatSeen) { beatSeen = b; quiet = 0; } else quiet += dt;      /* the host stopped asking for sound in the middle of a tone: nobody plays */
     if (quiet < .6f) for (int i = 0; i < 3; i++) breath = juce::jmax(breath, proc.breathOf(i));
-    window.step(dt); rain.tick(dt, breath, looked);
+    window.step(dt); this->breath.tick(); rain.tick(dt, breath, looked);
     for (auto *c : controls) { auto *p = proc.param(c->param); if (std::abs(p->getValue() - c->drawn) > 1e-5f) { c->repaint(); if (c->param == shown) repaint(DISPLAY); } else if (proc.midiLearn.isLearning(p->getParameterIndex())) c->repaint(); }
     if (note.isNotEmpty() && juce::Time::getMillisecondCounterHiRes() > noteEnd) { note = {}; repaint(DISPLAY); }
     if (seen != soundName()) { seen = soundName(); repaint(DISPLAY); }
@@ -387,6 +413,7 @@ TrauerklossEditor::TrauerklossEditor(TrauerklossProcessor &p) : AudioProcessorEd
         swtd::Found f; if (auto *k = dynamic_cast<tk_ui::Control *>(&c)) { f.param = proc.param(k->param); f.label = DEF[k->param].name; }
         else if (auto *b = dynamic_cast<tk_ui::Bead *>(&c)) f.label = DEF[b->param].name;
         else if (&c == &panel.window) f.label = Night::onDisc(at) != Night::NOWHERE ? "THE DROP" : "THE REED";
+        else if (&c == &panel.breath) f.label = "BREATH";
         else if (&c == &panel) f.label = panel.at(at);
         return f; });
     values = std::make_unique<swtd::ValueEntry>(this, *tips);

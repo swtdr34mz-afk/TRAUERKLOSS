@@ -9,6 +9,7 @@ static const swtd::TipText kTips[] = {
     { "WHITE KEYS", u8"With SCALE on: the seven white keys are the seven tones, C is the root, the black keys are silent. Off: every key moves to the nearest tone." },
     { "SPLIT", u8"On: three duduks share the keyboard, DUDUK from F#3, LOW from C#3, BASS below. A bound line goes from one to the next. Off: one duduk plays every key." },
     { "MPE", u8"Pressure and bend for every finger on its own (bend range 48). Off: channel pressure and a bend of 2." },
+    { "BREATH", u8"What blows the duduk. AUTO: how hard you play, with aftertouch, CC 2 and CC 11 on top. Or choose one: aftertouch, mod wheel, CC 2, CC 11, or Learn any other. Then it alone shapes tone and loudness, and a CC at zero is silence." },
     { "REED", u8"How hard the reed beats. In the middle like a duduk played softly, up: dry, nasal, biting." },
     { "WOOD", u8"The apricot wood: how loud the tube itself speaks." },
     { "AIR", u8"The breath around the tone, warm and behind it." },

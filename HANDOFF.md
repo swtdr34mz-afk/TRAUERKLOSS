@@ -4,7 +4,10 @@
 - Released as 1.0 (sound, look and the gold knobs are accepted). Card, manual and picture: homepage pull request #394, merged when the release has all files; the Discord post follows by itself from CHANGES.md.
 - Independent check done before the release. Left as it is: the welcome card and the preset change (shared code, the same in all plugins); the wear of each knob is there but faint.
 
+- 26.12.2026, branch `breath-control`: BREATH, wished by a player of breath controllers. `test` + `hold` until the owner has tried it. First plugin of a round: PUSTEKUCHEN, HEILIGS BLECHLE, WUESTENWIND, HEISSE LUFT, PEQUOD, HATSCHI, PETER MAIER follow, one Discord post for all. After the release: new panel picture on the homepage card, in the manual, on Discord, in P0RT4L.
+
 ## Code map
+- BREATH: `breathe` and `controls` in the processor, `Players::blown` / `touchOnly` / `blow` in the engine, `Breath` on the panel. Not a parameter: a property `breath` of the project (-1 AUTO, -2 AFTERTOUCH, else the CC). AUTO is bit for bit 1.0. A chosen CC sets the breath absolutely (velocity does not count, below .16 it fades to silence); until it has moved once the velocity plays. CC 1 as breath: the wheel no longer makes the player wilder.
 - `dsp/duduk.h` the engine, `dsp/measured.inc` its colours (`tools/table.py`). Engines 1 and 2 were given up: `tools/old`, `tools/recorded/breath.py`, only a yardstick.
 - `src/PluginProcessor.*`: SPLIT = DUDUK from F#3, LOW from C#3, BASS below (`dudukFor`). DAM = a second player (`dam`, `holdTone`): starts with the first tone, stops 1.1 s after the last, at 0 nothing changes bit for bit. INIT = example 2.
 - `src/Tears.h` the living water (no JUCE): drops in lanes between the knobs, the tear at the lips (falls with a sob or at the end of a line), waves in the heavy drop. `Rain` in the editor runs it on its own thread, only while somebody plays; a host that stops asking for sound counts as silence (`beat`).
