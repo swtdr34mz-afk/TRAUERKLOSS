@@ -4,7 +4,7 @@
 - Released as 1.0 (sound, look and the gold knobs are accepted). Card, manual and picture: homepage pull request #394, merged when the release has all files; the Discord post follows by itself from CHANGES.md.
 - Independent check done before the release. Left as it is: the welcome card and the preset change (shared code, the same in all plugins); the wear of each knob is there but faint.
 
-- 26.12.2026, branch `breath-control`: BREATH, wished by a player of breath controllers. `test` + `hold` until the owner has tried it. First plugin of a round: PUSTEKUCHEN, HEILIGS BLECHLE, WUESTENWIND, HEISSE LUFT, PEQUOD, HATSCHI, PETER MAIER follow, one Discord post for all. After the release: new panel picture on the homepage card, in the manual, on Discord, in P0RT4L.
+- 26.12.2026: BREATH and the wider row of knobs accepted, released as the next version. BREATH was wished by a player of breath controllers; TRAUERKLOSS is the first of a round: PUSTEKUCHEN, HEILIGS BLECHLE, WUESTENWIND, HEISSE LUFT, PEQUOD, HATSCHI, PETER MAIER follow. Card, manual and picture: homepage pull request with the label `after-release`.
 
 ## Code map
 - BREATH: `breathe` and `controls` in the processor, `Players::blown` / `touchOnly` / `blow` in the engine, `Breath` on the panel. Not a parameter: a property `breath` of the project (-1 AUTO, -2 AFTERTOUCH, else the CC). AUTO is bit for bit 1.0. A chosen CC sets the breath absolutely (velocity does not count, below .16 it fades to silence); until it has moved once the velocity plays. CC 1 as breath: the wheel no longer makes the player wilder.
