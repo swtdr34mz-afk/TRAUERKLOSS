@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+
+## 1.1
 - BREATH: choose what blows the duduk. Aftertouch, mod wheel, breath controller (CC 2), expression (CC 11), or Learn any other CC
 - It drives the player himself: softer is darker, harder is brighter, and a CC at zero is silence. AUTO plays like before
 - The knobs stand further apart
