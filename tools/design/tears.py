@@ -63,7 +63,7 @@ class Film:
         f.drop(p,v1,head,.60,.92,1.12,.5); f.drop(p,v1-d*head*.8,head*.72,.5,.9,1.3,.5)
     def surface(f): h=nd.gaussian_filter(f.H,.8); return np.where(h>.004,h,-.02)
 # ---------------------------------------------------------------- where things are
-NK=12; KX=lambda i:105.5+111*i+34*(i//4); KY=772; RB=1.86; HR=.468; ZT=1.36; yb=U(0,KY,ZT)[1]; ZC=ZT-RB; HX=[U(KX(i),KY,ZT)[0] for i in range(NK)]
+NK=12; KX=lambda i:75+118*i+26*(i//4); KF=.92; KY=772; RB=1.86; HR=.468*.92; ZT=1.36; yb=U(0,KY,ZT)[1]; ZC=ZT-RB; HX=[U(KX(i),KY,ZT)[0] for i in range(NK)]
 REEDY=316; RX0,RX1=-9.2,1.62; Z0=.90; YR=U(0,REEDY,1.75)[1]; DX,DY,DR=1215,322,1.86; cx,cy=U(DX,DY); WIN=(-15.1,10.2,12.2); LW=Vector(WIN).normalized()
 def sessile(r,theta=104,size=1.):      # the true shape of water that lies on wax (Bashforth and Adams). r: radius where it stands; size: how flat its weight presses it
     b=1.; bo=size; x=z=p=0.; ds=.004; P=[(0,0)]
@@ -138,17 +138,17 @@ def tube():
     return o
 T=tube()
 if mode!='dry': h=FD.surface(); a_=FD.V/RB; q_=RB+h; o=grid(np.stack([FD.U,q_*np.sin(a_),q_*np.cos(a_)],-1),WATER,'film2'); o.location=(0,yb,ZC)
-import gold as G; GOLD=G.metal(); GOLD2=G.metal(False,'gold2'); GEM=G.crystal(); CAP=G.cap(fine=fine); CAP.materials.append(GOLD); SUN=G.sun(HR,RB,fine=fine); SUN.materials.append(GOLD2); SET,STONE=G.tear(); SET.materials.append(GOLD2); STONE.materials.append(GEM)
+import gold as G; GOLD=G.metal(); GOLD2=G.metal(False,'gold2'); GEM=G.crystal(); CAP=G.cap(fine=fine); CAP.materials.append(GOLD); SUN=G.sun(HR/KF,RB/KF,fine=fine); SUN.materials.append(GOLD2); SET,STONE=G.tear(); SET.materials.append(GOLD2); STONE.materials.append(GEM)
 def knob(par,v,cap=True,point=True):
     o=bpy.data.objects.new('kn',CAP); s.collection.objects.link(o); o.parent=par; o.hide_render=not cap
     for n,me in (('po',SET),('po',STONE)): q=bpy.data.objects.new(n,me); s.collection.objects.link(q); q.parent=o; q.location[2]=.222; q.hide_render=not point
     o.rotation_euler[2]=math.radians(135-270*v); return o
 if mode!='pointer':
-    for x in HX: o=bpy.data.objects.new('sun',SUN); s.collection.objects.link(o); o.location=(x,yb,ZT)
+    for x in HX: o=bpy.data.objects.new('sun',SUN); s.collection.objects.link(o); o.location=(x,yb,ZT); o.scale=(KF,)*3
 VAL=[.72,.60,.45,.30,.62,.22,.60,.62,.0,.33,.50,.71]
 KN=[]
 if mode in ('look','turn','pointer'):
-    for i in range(NK) if mode!='pointer' else (5,): e=bpy.data.objects.new('e',None); s.collection.objects.link(e); e.location=(*U(KX(i),KY,ZT+.110),ZT-.050); KN.append(knob(e,VAL[i] if LOOK else .5+K_/20*45/270,cap=mode!='pointer',point=mode!='turn'))
+    for i in range(NK) if mode!='pointer' else (5,): e=bpy.data.objects.new('e',None); s.collection.objects.link(e); e.location=(*U(KX(i),KY,ZT-.050+.160*KF),ZT-.050); e.scale=(KF,)*3; KN.append(knob(e,VAL[i] if LOOK else .5+K_/20*45/270,cap=mode!='pointer',point=mode!='turn'))
 # ---------------------------------------------------------------- the reed: a piece of cane, round and bound at the left, pressed flat to two lips at the right
 def reedshape(t):      # t: x in the world -> half width, half height, how flat (0 a circle, 1 a lens)
     a=.84+.47*st(-4.6,.9,t)-.03*st(1.35,1.62,t)+.03*np.exp(-((t+5.35)/.12)**2); b=.84-.635*st(-4.8,.9,t)-.030*st(.9,1.62,t)+.03*np.exp(-((t+5.35)/.12)**2); return a,b,st(-4.4,1.0,t)

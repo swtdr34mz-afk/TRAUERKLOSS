@@ -15,6 +15,7 @@ juce::String tkp::shownAs(int p, float v)
     if (p == RATE) return juce::String(v, 1) + " Hz";
     return juce::String(juce::roundToInt(v * 100));
 }
+juce::String tkp::breathName(int b) { return b == BREATH_AUTO ? "AUTO" : b == BREATH_TOUCH ? "AFTERTOUCH" : b == 1 ? "MOD WHEEL" : "CC " + juce::String(b); }
 juce::AudioProcessorValueTreeState::ParameterLayout TrauerklossProcessor::layout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout l;
@@ -48,7 +49,19 @@ void TrauerklossProcessor::controls()
     auto g = [](float &a, float b) { a += (b - a) * .10f; };
     const float target = juce::jlimit(0.f, 1.f, cc2 * cc11); g(exprNow, target);
     tellScale(); { auto *q = &solo; auto &s = q->s; g(s.air, value(AIR)); g(s.life, value(LIFE)); g(s.vib, value(VIB)); g(q->wheel, wheel); g(s.vibHz, value(RATE)); s.slide = value(SLIDE); g(s.wood, value(WOOD)); g(s.reed, value(REED)); g(s.warm, value(WARM)); g(s.room, value(ROOM)); g(s.size, value(SIZE)); q->expr = exprNow; q->pushKey = press1; q->mpe = value(MPE) > .5f; }
+    /* one chosen controller blows: nothing else does, and the mod wheel does not make him wilder while it is the breath. Until it has moved once the velocity plays, so that nobody sits before a silent instrument */
+    const int b = by.load(); if (b != byWas) { byWas = b; blowTo = blowNow = -1; }
+    if (b != BREATH_AUTO) { solo.expr = 1; if (b == 1) g(solo.wheel, 0); if (blowTo >= 0) { if (blowNow < 0) blowNow = blowTo; g(blowNow, blowTo); if (blowTo <= 0 && blowNow < 1e-3f) blowNow = 0; } }
+    solo.blown = b >= 0 ? blowNow : -1; solo.touchOnly = b == BREATH_TOUCH; blownShown = b >= 0 ? blowTo : -1.f;
     holdTone();
+}
+/* the chosen CC, on any channel; it comes before everything else that listens to CCs. True: it was the breath */
+bool TrauerklossProcessor::breathe(const juce::MidiMessage &m)
+{
+    if (!m.isController()) return false;
+    const int cc = m.getControllerNumber(); if (learning.load() && canBlow(cc)) { by = cc; learning = false; }
+    const int b = by.load(); if (b < 0 || cc != b) return false;
+    if (b != byWas) { byWas = b; blowNow = -1; } blowTo = (float)m.getControllerValue() / 127.f; return true;
 }
 /* which neighbours a finger may brush: the tones of the scale; without one the player goes by what was just played */
 void TrauerklossProcessor::tellScale()
@@ -120,7 +133,7 @@ void TrauerklossProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::Mid
         if (buf.getNumChannels() >= 2) { buf.copyFrom(0, from, L.data(), c); buf.copyFrom(1, from, R.data(), c); } else if (buf.getNumChannels() == 1) for (int i = 0; i < c; i++) buf.setSample(0, from + i, .5f * (L[(size_t)i] + R[(size_t)i]));
         from += c; } };
     choose(); int pos = 0;
-    for (const auto meta : midi) { const int at = juce::jlimit(0, n, meta.samplePosition); if (at > pos) { out(pos, at); pos = at; } if (meta.numBytes > 3) continue; /* (SysEx: nothing here, and copying it would need memory) */ const auto m = meta.getMessage(); if (!midiLearn.handle(m, *this, value(MPE) > .5f && m.getChannel() > 1)) handle(m); }
+    for (const auto meta : midi) { const int at = juce::jlimit(0, n, meta.samplePosition); if (at > pos) { out(pos, at); pos = at; } if (meta.numBytes > 3) continue; /* (SysEx: nothing here, and copying it would need memory) */ const auto m = meta.getMessage(); const bool blew = breathe(m); if (!midiLearn.handle(m, *this, value(MPE) > .5f && m.getChannel() > 1) && !blew) handle(m); }
     if (pos < n) out(pos, n);
     for (int ch = 2; ch < buf.getNumChannels(); ch++) buf.clear(ch, 0, n);
     float e[3] {}, tremble = 0; uint32_t t = 0, newest = 0; auto bit = [](float hz) { return 1u << (((juce::roundToInt(24 * std::log2(hz / 261.6256f)) % 24) + 24) % 24); };
@@ -136,12 +149,12 @@ void TrauerklossProcessor::setCurrentProgram(int i)
 }
 void TrauerklossProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
-    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr); midiLearn.save(st, *this);
+    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr); st.setProperty("breath", by.load(), nullptr); midiLearn.save(st, *this);
     if (auto x = st.createXml()) copyXmlToBinary(*x, dest);
 }
 void TrauerklossProcessor::setStateInformation(const void *data, int size)
 {
-    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); midiLearn.load(t, *this);
+    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); setBreath((int)t.getProperty("breath", BREATH_AUTO)); midiLearn.load(t, *this);
         apvts.replaceState(t); }
 }
 juce::AudioProcessorEditor *TrauerklossProcessor::createEditor() { return new TrauerklossEditor(*this); }

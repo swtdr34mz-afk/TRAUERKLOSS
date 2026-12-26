@@ -103,7 +103,9 @@ struct Players {
         float a = 1e-9f; const float hz = mtof((float)p.key + p.tune0), q = std::exp2(-SHIFT[p.in] / 30); auto hill = [&](float f, float c, float g) { const float x = std::log2(f / (c * q)) / .42f; return g * s.wood * std::exp(-x * x); };
         for (int k = 0; k < K; ++k) { const float f = hz * (float)(k + 1); a += dB(2 * (o.lv[k] + hill(f, 480, 4) + hill(f, 1250, 9) + hill(f, 2550, 8))); } a = 10 * std::log10(a) - 3.f * s.wood; for (int k = 0; k < K; ++k) o.lv[k] -= .85f * a; }
     /* how hard it is blown right now: the key's velocity, the breath (expr), and pressure on the key on top */
-    float blow(int ch, float vel) const { float v = clampf(vel * expr, 0, 1), q = std::max(pushKey, mpe && ch > 1 ? press[ch] : 0.f); return v + (1.02f - v) * q * .85f > 1 ? 1.f : v + (1.02f - v) * q * .85f; }
+    /* BREATH: one chosen controller is the breath itself. blown 0..1: it alone says how hard (0 is silence, the key's velocity no longer counts); touchOnly: pressure on the key does, from soft to full */
+    float blown = -1; bool touchOnly = false;
+    float blow(int ch, float vel) const { if (blown >= 0) return blown; if (touchOnly) return .22f + .78f * clampf(std::max(pushKey, mpe && ch > 1 ? press[ch] : 0.f), 0, 1); float v = clampf(vel * expr, 0, 1), q = std::max(pushKey, mpe && ch > 1 ? press[ch] : 0.f); return v + (1.02f - v) * q * .85f > 1 ? 1.f : v + (1.02f - v) * q * .85f; }
     float bent(int ch) const { return bendAll + (mpe && ch > 1 ? bend[ch] : 0.f); }
     float wild() const { return clampf(.75f * s.life + wheel, 0, 1.15f); }
     float much() const { return std::min(1.f, 2 * s.life) * (s.mono ? 1.f : .6f); }
@@ -185,7 +187,7 @@ struct Players {
         float want = blow(p.ch, p.vel) * full(p); if (mpe && p.ch > 1 && p.sliding) p.hand = press[p.ch]; if (std::fabs(want - p.curDyn) > .015f || std::fabs(s.reed - p.reedAt) > .01f) { p.reedAt = s.reed; p.curDyn += clampf(want - p.curDyn, -.04f, .04f); Sheet o; paint(p, o); std::memcpy(p.to.lv, o.lv, sizeof o.lv); std::memcpy(p.to.air, o.air, sizeof o.air); }
         /* loudness of this moment in dB around the note */
         float body = (.12f + .22f * std::min(1.f, wild())) * p.breath + p.bite * (1 - .5f * s.warm) + life * (.55f * p.slow + .10f * p.mid) + p.soulDb - 5.f * p.dip * (p.x < 1 ? 1 : .4f) - 1.2f * (1 - std::exp(-p.t / .5f)) * .5f;
-        const float alive = life * (1 + .15f * p.half), fast = 1 + .035f * clampf(p.breath, -6, 8); float base = -20 + 19 * p.curDyn, m = smooth(p.x), e = p.env; float nyq = std::min(15000.f, sr * .42f);
+        const float alive = life * (1 + .15f * p.half), fast = 1 + .035f * clampf(p.breath, -6, 8); float base = -20 + 19 * p.curDyn + (blown >= 0 && blown < .16f ? 20 * std::log10(std::max(1e-5f, smooth(blown / .16f))) : 0.f), m = smooth(p.x), e = p.env; float nyq = std::min(15000.f, sr * .42f);
         const float hzNow = p.fFrom * std::pow(p.f / p.fFrom, way(p));
         /* it opens, it does not get louder: what the overtones gain, the whole gives back */
         const float ajar = OPEN * (1 - .45f * clampf(1.7f * (s.reed - .32f), 0, 1)) * (p.bloom * (1 + .5f * wheel) - .38f + .10f * sv * vb); { float s0 = 1e-9f, s1 = 1e-9f; for (int k = 0; k < K; ++k) { const float q = dB(2 * (p.to.lv[k] + p.hw[k])); s0 += q; s1 += q * dB(2 * ajar * p.op[k]); } base -= .85f * 10 * std::log10(s1 / s0); }

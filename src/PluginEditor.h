@@ -70,6 +70,18 @@ private:
     juce::Rectangle<float> bridleBox(float at) const;
     Panel &panel; juce::Image ring[5]; float bridle = -1, bridleShown = -1; int hover = -1, seenDisc = -1;
 };
+class Breath : public juce::Component      /* what blows the instrument: its name, and a line of light as long as the breath that comes in */
+{
+public:
+    explicit Breath(Panel &p) : panel(p) { setMouseCursor(juce::MouseCursor::PointingHandCursor); setTitle("BREATH"); }
+    void paint(juce::Graphics &) override;
+    void mouseDown(const juce::MouseEvent &) override;
+    void mouseEnter(const juce::MouseEvent &) override { repaint(); }
+    void mouseExit(const juce::MouseEvent &) override { repaint(); }
+    void tick();
+private:
+    Panel &panel; juce::String says; float level = -1;
+};
 class Rain : private juce::Thread      /* the water: worked out beside the window's own thread, shown when a picture is ready */
 {
 public:
@@ -108,7 +120,7 @@ public:
     void hotText(juce::Graphics &, const juce::String &, juce::Rectangle<float>, float height, float kern, float level) const;      /* writing that glows */
     TrauerklossProcessor &proc;
     juce::OwnedArray<Control> controls; juce::OwnedArray<Bead> beads;
-    Night window; Rain rain;
+    Night window; Breath breath; Rain rain;
     float quiet = 0;                                                    /* seconds since the host last asked for sound */
     Cup kofi; Help help { "trauerkloss" };
     juce::Image back; pics::Rgb knobs, turns, pointer /* (this one with alpha: 4 bytes) */; double px = 0; int knobSize = 0; juce::Typeface::Ptr face;

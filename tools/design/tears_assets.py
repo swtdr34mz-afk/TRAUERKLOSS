@@ -17,7 +17,7 @@ def join(what,w,h,k_,ox=0,oy=0):      # the tiles overlap: soft seams
 src=open(H_+'/tears.py').read(); T,DIST=math.radians(13),34.; ct,s_=math.cos(T),math.sin(T)
 def P(x,y,h): v=(x,y+s_*DIST,h-ct*DIST); dep=v[1]*s_-v[2]*ct; return 750+100*DIST*x/dep,480-100*DIST*(v[1]*ct+v[2]*s_)/dep
 def U(px,py,h=0.): a,b=(px-750)/(100*DIST),(480-py)/(100*DIST); d=(a,s_+b*ct,-ct+b*s_); t=(h-ct*DIST)/d[2]; return a*t,-s_*DIST+d[1]*t
-KX=[105.5+111*i+34*(i//4) for i in range(12)]; KY=772; NAMES=('REED','WOOD','AIR','WARM','LIFE','SLIDE','VIB','RATE','DAM','ROOM','SIZE','VOLUME'); STOPS=eval(re.search(r'STOPS=(\[.*?\])',src)[1]); PITCH=math.radians(-7.5); PIV=-7.6; YR=U(0,316,1.75)[1]
+KF=.92; KX=[75+118*i+26*(i//4) for i in range(12)]; KY=772; NAMES=('REED','WOOD','AIR','WARM','LIFE','SLIDE','VIB','RATE','DAM','ROOM','SIZE','VOLUME'); STOPS=eval(re.search(r'STOPS=(\[.*?\])',src)[1]); PITCH=math.radians(-7.5); PIV=-7.6; YR=U(0,316,1.75)[1]
 SW=(735,831,983,1076); DX,DY=1215,322; cx,cy=U(DX,DY); st=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1)); ICE=np.array([.36,.80,1.0])*1.35*np.array([.42,.86,1.12]); WHITE=np.array([.75,.95,1.0])
 font=lambda n,s:ImageFont.truetype(F+n+'.ttf',int(s*k)); new=lambda:Image.new('L',(W*S,H*S),0)
 def put(im,x,y,t,s,sp=0,anchor='m',f='Kufam-Name',v=255):
@@ -28,7 +28,7 @@ aces=lambda z:np.clip((z*(2.51*z+.03))/(z*(2.43*z+.59)+.14),0,1)**(1/2.2)
 def grade(z,x0=0,y0=0,k_=K,vig=True):      # the exposure and the dark edges of the draft
     h,w=z.shape[:2]; yy,xx=np.mgrid[0:h,0:w].astype('f4'); ux,uy=((xx+.5)/k_+x0)/1500-.5,((yy+.5)/k_+y0)/960-.5; v=1-.52*st(.40,.92,np.sqrt(ux**2*1.1+uy**2*1.05)*1.35) if vig else np.ones((h,w)); return aces(np.maximum(z*v[...,None],0)**1.05)
 def gild(z,x0=0,y0=0,k_=K):      # seen small, the dark depths of the ornament swallow the gold: so it gets more light than the wood
-    h,w=z.shape[:2]; yy,xx=np.mgrid[0:h,0:w].astype('f4'); xx=(xx+.5)/k_+x0; yy=(yy+.5)/k_+y0; d=np.min([np.hypot(xx-x,yy-KY) for x in KX],0); return z*(1+(np.array([1.62,1.48,1.25],'f4')-1)*(1-st(50.5,53,d))[...,None])
+    h,w=z.shape[:2]; yy,xx=np.mgrid[0:h,0:w].astype('f4'); xx=(xx+.5)/k_+x0; yy=(yy+.5)/k_+y0; d=np.min([np.hypot(xx-x,yy-KY) for x in KX],0); return z*(1+(np.array([1.62,1.48,1.25],'f4')-1)*(1-st(50.5*KF,53*KF,d))[...,None])
 rg=np.random.default_rng(2); save=lambda im,n,q=91:Image.fromarray((np.clip(im+rg.normal(size=im.shape[:2]+(1,))*.0035,0,1)*255+.5).astype('u1')).save(OUT+'/'+n,quality=q,subsampling=0,optimize=False)
 z=gild(join('panel',W,H,K)); clean=z.copy(); fib=nd.gaussian_filter(rg.normal(size=(H,W)),(.8*K,7*K)); fib/=fib.std()
 # ---- inlaid: thin letters of mother of pearl, let into the wood; they take the light of the place where they are
@@ -57,7 +57,7 @@ save(grade(gild(join('dry',1500,364,1,0,596),0,596,1),0,596,1),'dry.jpg',92)
 C_=84; turns=[grade(gild(join('turn%d'%q,W,88*K,K,0,728),0,728),0,728) for q in range(20)]; save(turns[0],'knobs.jpg',93)
 at_=np.vstack([np.hstack([t[int((KY-728-C_/2)*K):][:C_*K,int((x-C_/2)*K):int((x+C_/2)*K)] for x in KX]) for t in turns]); Image.fromarray((np.clip(at_,0,1)*255+.5).astype('u1')).save(OUT+'/turns.jpg',quality=86,subsampling=2,optimize=True)
 # ---- the pointer, the tear of crystal: 37 places of its way, 7.5 degrees apart, each in a cell of 84 around the axis
-ZP=1.36+.202; axis=[P(*U(x,KY,1.36+.110),ZP) for x in KX]; j=next(l for l in jobs if l[3]=='pointer'); ce=[]
+ZP=1.31+.252*KF; axis=[P(*U(x,KY,1.31+.160*KF),ZP) for x in KX]; j=next(l for l in jobs if l[3]=='pointer'); ce=[]
 for q in range(37):
     p=rd('pointer%d_pt'%q); a=np.clip(p[...,3],0,1); c=grade(p[...,:3]/np.maximum(a,1e-3)[...,None],vig=False); X,Y=(axis[5][0]-C_/2-float(j[4]))*K,(axis[5][1]-C_/2-float(j[5]))*K; ce.append(cv2.warpAffine(np.dstack([c*a[...,None],a]),np.float32([[1,0,-X],[0,1,-Y]]),(C_*K,C_*K),flags=cv2.INTER_LINEAR))
 o=np.hstack(ce); o[...,:3]/=np.maximum(o[...,3:],1e-3); Image.fromarray((np.clip(o,0,1)*255+.5).astype('u1'),'RGBA').save(OUT+'/pointer.png')
@@ -70,7 +70,7 @@ w=min(f.shape[1] for f in fr); h=min(f.shape[0] for f in fr); Image.fromarray(np
 f=lambda v:', '.join('%.1ff'%q for q in v)
 open(H_+'/../../src/Keys.h','w').write('''/* made by tools/design/tears_assets.py: where the knobs, the drops and the bridle are on the panel */
 #pragma once
-static constexpr float KNOB_X[12] = { %s }, KNOB_Y = %.1ff, AXIS_X[12] = { %s }, AXIS_Y = %.1ff, DISC[3] = { %.1ff, %.1ff, 186.0f }, DROP_X[24] = { %s }, DROP_Y[24] = { %s };
+static constexpr float KNOB_X[12] = { %s }, KNOB_Y = %.1ff, AXIS_X[12] = { %s }, AXIS_Y = %.1ff, KNOB_F = %.2ff, DISC[3] = { %.1ff, %.1ff, 186.0f }, DROP_X[24] = { %s }, DROP_Y[24] = { %s };
 /* the bridle: for each of its five pictures the place of the picture (x, y), the upper and the lower end of the bridle, its middle */
 static constexpr float BRIDLE[5][5] = { %s }, BRIDLE_W = %.1ff, BRIDLE_H = %.1ff;
-'''%(f(KX),KY,', '.join('%.2ff'%a for a,b in axis),axis[5][1],DX,DY,f(a for a,b in at),f(b for a,b in at),', '.join('{ '+f(p)+' }' for p in places),w/K,h/K)); print(open(H_+'/../../src/Keys.h').read())
+'''%(f(KX),KY,', '.join('%.2ff'%a for a,b in axis),axis[5][1],KF,DX,DY,f(a for a,b in at),f(b for a,b in at),', '.join('{ '+f(p)+' }' for p in places),w/K,h/K)); print(open(H_+'/../../src/Keys.h').read())

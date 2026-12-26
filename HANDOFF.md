@@ -4,12 +4,16 @@
 - Released as 1.0 (sound, look and the gold knobs are accepted). Card, manual and picture: homepage pull request #394, merged when the release has all files; the Discord post follows by itself from CHANGES.md.
 - Independent check done before the release. Left as it is: the welcome card and the preset change (shared code, the same in all plugins); the wear of each knob is there but faint.
 
+- 26.12.2026: BREATH and the wider row of knobs accepted, released as the next version. BREATH was wished by a player of breath controllers; TRAUERKLOSS is the first of a round: PUSTEKUCHEN, HEILIGS BLECHLE, WUESTENWIND, HEISSE LUFT, PEQUOD, HATSCHI, PETER MAIER follow. Card, manual and picture: homepage pull request with the label `after-release`.
+
 ## Code map
+- BREATH: `breathe` and `controls` in the processor, `Players::blown` / `touchOnly` / `blow` in the engine, `Breath` on the panel. Not a parameter: a property `breath` of the project (-1 AUTO, -2 AFTERTOUCH, else the CC). AUTO is bit for bit 1.0. A chosen CC sets the breath absolutely (velocity does not count, below .16 it fades to silence); until it has moved once the velocity plays. CC 1 as breath: the wheel no longer makes the player wilder.
 - `dsp/duduk.h` the engine, `dsp/measured.inc` its colours (`tools/table.py`). Engines 1 and 2 were given up: `tools/old`, `tools/recorded/breath.py`, only a yardstick.
 - `src/PluginProcessor.*`: SPLIT = DUDUK from F#3, LOW from C#3, BASS below (`dudukFor`). DAM = a second player (`dam`, `holdTone`): starts with the first tone, stops 1.1 s after the last, at 0 nothing changes bit for bit. INIT = example 2.
 - `src/Tears.h` the living water (no JUCE): drops in lanes between the knobs, the tear at the lips (falls with a sob or at the end of a line), waves in the heavy drop. `Rain` in the editor runs it on its own thread, only while somebody plays; a host that stops asking for sound counts as silence (`beat`).
 - `src/PluginEditor.*` the panel, `src/Keys.h` places (written by `tears_assets.py`, never by hand), `src/TipsText.h`, `src/ManualText.h`.
 - Pictures: `tools/design/tears.py` (Blender scene), a push to `art/...` renders `jobs.txt` in parts (about 7 minutes), then `python3 -W ignore tears_assets.py DIR ../../res/gui`.
+- The row of knobs (26.12.2026, wished further apart): 118 from knob to knob, 144 over a groove, caps at 92 % (`KX`, `KF` in `tears.py` and `tears_assets.py`, `KNOB_F` in `Keys.h`). `art.yml` renders all jobs again.
 - Knobs: `tools/design/gold.py` (gold, lapis, a tear of crystal). A cap comes round eight times, so 20 pictures over 45 degrees (`turns.jpg`) turn it while the light stands still; the tear has 37 pictures (`pointer.png`); `Control::make` melts one into the next and adds each knob's own wear.
 - Test: `cmake -B build -DTK_TOOLS=ON`, target `tk_test`, `xvfb-run -a tk_test shots`; `paint_bench` = time per picture.
 

@@ -31,13 +31,14 @@ const auto SMOOTH =
 }
 
 Control::Control(Panel &p, int i, int pr) : param(pr), panel(p), index(i), shade(0.93f + 0.10f * (float)((pr * 37 + 11) % 26) / 25.0f) { setMouseCursor(juce::MouseCursor::UpDownResizeCursor); setTitle(DEF[pr].name); }
-bool Control::hitTest(int x, int y) { return juce::Point<float>((float)x, (float)y).getDistanceFrom({ SIDE * .5f, SIDE * .5f }) < 52.0f; }
+bool Control::hitTest(int x, int y) { return juce::Point<float>((float)x, (float)y).getDistanceFrom({ SIDE * .5f, SIDE * .5f }) < 52.0f * KNOB_F; }
 /* Every cap is rendered in its own place, with the light it has there, in 20 steps over 45 degrees: its ornament comes round eight times, so that is every place it can have. It turns, the light stands still.
  * The tear of crystal has 37 pictures of its own. Between two pictures one melts into the other. What came from use (dark places, hairlines) turns along, each knob has its own. The water in the groove shines as far as the value goes. */
 void Control::make(float v)
 {
     drawn = v; const int n = madeFor = panel.knobSize; const auto &S = panel.knobs, &T = panel.turns; const auto &P = panel.pointer; if (n < 4 || S.w < 4 || T.w < 4 || P.w < 4) return;
-    constexpr float CELL = 84, HALF = SIDE * .5f, LINE = 42.8f; const float u = (float)SIDE / (float)n, sx = (float)S.w / 1500, sy = (float)S.h / 88, tx = (float)T.w / (12 * CELL), ty = (float)T.h / (20 * CELL), px = (float)P.w / (37 * CELL), py = (float)P.h / CELL;
+    /* (all distances from the middle are those of a cap of full size; KNOB_F: how large it is on the panel) */
+    constexpr float CELL = 84, HALF = SIDE * .5f / KNOB_F, LINE = 42.8f; const float u = (float)SIDE / KNOB_F / (float)n, sx = (float)S.w / 1500, sy = (float)S.h / 88, tx = (float)T.w / (12 * CELL), ty = (float)T.h / (20 * CELL), px = (float)P.w / (37 * CELL), py = (float)P.h / CELL;
     const float turn = juce::degreesToRadians(v * 270.0f - 135.0f), cs = std::cos(turn), sn = std::sin(turn), step = std::fmod(v * 270.0f, 45.0f) / 2.25f, way = v * 36; const int t0 = juce::jlimit(0, 19, (int)step), t1 = (t0 + 1) % 20, p0 = juce::jlimit(0, 35, (int)way); const float tf = juce::jlimit(0.0f, 1.0f, step - (float)t0), pf = way - (float)p0;
     const float ra = juce::degreesToRadians(pf * 7.5f), rb = juce::degreesToRadians((pf - 1) * 7.5f), ca = std::cos(ra), sa = std::sin(ra), cb = std::cos(rb), sb = std::sin(rb), ax = AXIS_X[index] - KNOB_X[index], ay = AXIS_Y - KNOB_Y;
     struct Hair { float x, y, c, s, l, a; } hair[6]; juce::Random r(param * 7919 + 13); for (auto &h : hair) { const float q = 34 * std::sqrt(r.nextFloat()), a = r.nextFloat() * 6.28f, w = r.nextFloat() * 6.28f; h = { q * std::cos(a), q * std::sin(a), std::cos(w), std::sin(w), 4 + 11 * r.nextFloat(), (r.nextInt(3) ? .16f : -.22f) * (.4f + .6f * r.nextFloat()) }; }
@@ -45,15 +46,15 @@ void Control::make(float v)
     auto b = pics::blank(n, n), e = pics::blank(n, n);
     auto tap = [](const auto &im, int ch, float x, float y, float *o) { x = juce::jlimit(0.0f, (float)im.w - 1.01f, x); y = juce::jlimit(0.0f, (float)im.h - 1.01f, y); const int i = (int)x, j = (int)y; const float p = x - (float)i, q = y - (float)j; const uint8_t *a = &im.p[(size_t)((j * im.w + i) * ch)], *c = a + im.w * ch; for (int z = 0; z < ch; z++) o[z] = ((float)a[z] * (1 - p) + (float)a[z + ch] * p) * (1 - q) + ((float)c[z] * (1 - p) + (float)c[z + ch] * p) * q; };
     auto stone = [&](float dx, float dy, float *o) {      /* the tear at this place (from the middle of the knob), two pictures of it, each turned the little that is missing */
-        dx -= ax; dy -= ay; float a[4], c[4]; auto at = [&](int f, float x, float y, float *z) { tap(P, 4, ((float)f * CELL + juce::jlimit(1.0f, CELL - 1, CELL * .5f + x)) * px - .5f, (CELL * .5f + y) * py - .5f, z); };
+        dx = dx * KNOB_F - ax; dy = dy * KNOB_F - ay; float a[4], c[4]; auto at = [&](int f, float x, float y, float *z) { tap(P, 4, ((float)f * CELL + juce::jlimit(1.0f, CELL - 1, CELL * .5f + x)) * px - .5f, (CELL * .5f + y) * py - .5f, z); };
         at(p0, dx * ca + dy * sa, dy * ca - dx * sa, a); at(p0 + 1, dx * cb + dy * sb, dy * cb - dx * sb, c); for (int z = 0; z < 4; z++) o[z] = a[z] + (c[z] - a[z]) * pf; };
     {
         const juce::Image::BitmapData bd(b, juce::Image::BitmapData::writeOnly), ed(e, juce::Image::BitmapData::writeOnly);
         for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
             const float dx = ((float)x + .5f) * u - HALF, dy = ((float)y + .5f) * u - HALF, d = std::sqrt(dx * dx + dy * dy);
-            if (d < 47) { float k[3], s[4] {}, sh[4] {}; tap(S, 3, (KNOB_X[index] + dx) * sx - .5f, (KNOB_Y - KSTRIP + dy) * sy - .5f, k);
+            if (d < 47) { float k[3], s[4] {}, sh[4] {}; tap(S, 3, (KNOB_X[index] + dx * KNOB_F) * sx - .5f, (KNOB_Y - KSTRIP + dy * KNOB_F) * sy - .5f, k);
                 if (d < 42.4f) {
-                    float a[3], c[3]; const float gx = ((float)index * CELL + CELL * .5f + dx) * tx - .5f, gy = CELL * .5f + dy, cap = 1 - wet::sm(41.0f, 42.4f, d); tap(T, 3, gx, ((float)t0 * CELL + gy) * ty - .5f, a); tap(T, 3, gx, ((float)t1 * CELL + gy) * ty - .5f, c);
+                    float a[3], c[3]; const float gx = ((float)index * CELL + CELL * .5f + dx * KNOB_F) * tx - .5f, gy = CELL * .5f + dy * KNOB_F, cap = 1 - wet::sm(41.0f, 42.4f, d); tap(T, 3, gx, ((float)t0 * CELL + gy) * ty - .5f, a); tap(T, 3, gx, ((float)t1 * CELL + gy) * ty - .5f, c);
                     const float qx = dx * cs + dy * sn, qy = dy * cs - dx * sn, dirt = .5f + .5f * std::sin(qx * .115f + w1 + 1.7f * std::sin(qy * .083f + w2)) * std::sin(qy * .127f + w3); float m = shade * (1.03f - age * dirt * dirt * 1.6f); for (auto &h : hair) { const float zx = qx - h.x, zy = qy - h.y, l = zx * h.c + zy * h.s, w = zy * h.c - zx * h.s; if (l > 0 && l < h.l) m += h.a * std::exp(-w * w * 9) * (1 - l / h.l); }
                     for (int z = 0; z < 3; z++) k[z] += ((a[z] + (c[z] - a[z]) * tf) * m - k[z]) * cap;
                     stone(dx, dy, s); stone(dx - 1.3f, dy - 1.7f, sh); }
@@ -72,7 +73,7 @@ void Control::paint(juce::Graphics &g)
 {
     auto *pr = panel.proc.param(param); const float n = pr->getValue(); if (std::abs(n - drawn) > 1e-5f || madeFor != panel.knobSize) make(n);
     if (body.isValid()) { exact(g, body, {}, SIDE, 1); exact(g, ember, {}, SIDE, isMouseOverOrDragging() ? 1.0f : .92f); }
-    if (panel.proc.midiLearn.isLearning(pr->getParameterIndex())) { g.setColour(INK); g.drawEllipse(SIDE * .5f - 53, SIDE * .5f - 53, 106, 106, 2.5f); }
+    if (panel.proc.midiLearn.isLearning(pr->getParameterIndex())) { g.setColour(INK); g.drawEllipse(juce::Rectangle<float>(106 * KNOB_F, 106 * KNOB_F).withCentre({ SIDE * .5f, SIDE * .5f }), 2.5f); }
 }
 void Control::mouseEnter(const juce::MouseEvent &) { panel.show(param); repaint(); }
 void Control::mouseExit(const juce::MouseEvent &) { if (!open) panel.show(-1); repaint(); }
@@ -212,7 +213,7 @@ Rain::~Rain() { signalThreadShouldExit(); notify(); stopThread(3000); }
 void Rain::load()
 {
     w.plate = pics::sized("panel_jpg", wet::Water::W, wet::Water::H).p; if (threadShouldExit()) return; w.dry = pics::unpack(pics::load("dry_jpg")).p; if (threadShouldExit()) return;
-    w.start(KNOB_X, 12, DX, DY, RDROP); int i = 0; for (auto *l : { &w.kloss, &w.rain, &w.roll }) { pic[i].at = { l->x, l->y, l->w, l->h }; pic[i++].soft = pics::blank(l->w, l->h); }
+    w.gold = 54 * KNOB_F; w.start(KNOB_X, 12, DX, DY, RDROP); int i = 0; for (auto *l : { &w.kloss, &w.rain, &w.roll }) { pic[i].at = { l->x, l->y, l->w, l->h }; pic[i++].soft = pics::blank(l->w, l->h); }
 }
 void Rain::work()
 {
@@ -244,11 +245,12 @@ void Rain::draw(juce::Graphics &g)
     if (g.getClipBounds().getHeight() > 300) pace += (.0025f * (float)(juce::Time::getMillisecondCounterHiRes() - began) - pace) * .2f;      /* never more than four tenths of the window's time: a slow computer gets fewer pictures */
 }
 
-Panel::Panel(TrauerklossProcessor &p) : proc(p), window(*this), rain(*this)
+Panel::Panel(TrauerklossProcessor &p) : proc(p), window(*this), breath(*this), rain(*this)
 {
     setSize(W, H); setOpaque(true);
     { const auto m = pics::data("KufamName_ttf"); face = juce::Typeface::createSystemTypefaceFor(m.getData(), m.getSize()); }
     window.setBounds(0, 0, W, 606); addAndMakeVisible(window);
+    breath.setBounds(W / 2 - 150, 508, 300, 46); addAndMakeVisible(breath);
     auto bead = [&](int pr, juce::Rectangle<int> r) { addAndMakeVisible(beads.add(new Bead(*this, pr, r))); }; bead(SCALE, { 720, 19, 90, 30 }); bead(WHITE, { 816, 19, 146, 30 }); bead(SPLIT, { 968, 19, 86, 30 }); bead(MPE, { 1061, 19, 74, 30 });
     for (int i = 0; i < 12; i++) { auto *c = controls.add(new Control(*this, i, rowK[i])); c->setBounds(juce::roundToInt(KNOB_X[i] - Control::SIDE * .5f), (int)KNOB_Y - Control::SIDE / 2, Control::SIDE, Control::SIDE); addAndMakeVisible(c); }
     help.withZoom().withManual(kManual, "TRAUERKLOSS"); help.setBounds(310, 20, 28, 28); addAndMakeVisible(help); kofi.setBounds(346, 20, 28, 28); addAndMakeVisible(kofi);
@@ -349,6 +351,31 @@ void Panel::mouseDown(const juce::MouseEvent &e)
     else if (DISPLAY.contains(at)) menu();
     else done(false);
 }
+void Breath::tick()
+{
+    const auto t = panel.proc.learnsBreath() ? juce::String("MOVE A CONTROL") : breathName(panel.proc.breathBy()); const float l = panel.proc.blownNow();
+    if (t != says || std::abs(l - level) > .004f) { says = t; level = l; repaint(); }
+}
+void Breath::paint(juce::Graphics &g)
+{
+    if (says.isEmpty()) says = breathName(panel.proc.breathBy());
+    const auto f = panel.font(19, .06f); const float a = juce::GlyphArrangement::getStringWidth(f, "BREATH"), b = juce::GlyphArrangement::getStringWidth(f, says), gap = 14, w = (float)getWidth(), x = (w - a - gap - b) * .5f, y = 6, h = 26;
+    g.setFont(f); g.setColour(PEARL.withAlpha(isMouseOver() ? 1.f : .86f)); g.drawText("BREATH", juce::Rectangle<float>(x, y, a + 4, h), juce::Justification::centredLeft, false);
+    panel.hotText(g, says, { x + a + gap - 1, y, b + 2, h }, 19, .06f, 1);
+    if (level < 0) return;
+    const juce::Rectangle<float> r(w * .5f - 90, 37, 180, 2); g.setColour(PEARL.withAlpha(.20f)); g.fillRoundedRectangle(r, 1);
+    if (level > .005f) { const auto q = r.withWidth(juce::jmax(2.f, 180 * level)); for (float e = 5; e > .5f; e -= 1) { g.setColour(ICE.withAlpha(.055f)); g.fillRoundedRectangle(q.expanded(e), 1 + e); } g.setColour(INK); g.fillRoundedRectangle(q, 1); }
+}
+void Breath::mouseDown(const juce::MouseEvent &)
+{
+    auto &p = panel.proc; if (p.learnsBreath()) { p.learnBreath(false); return; }
+    enum { LEARN = 1000, OF = 10 }; const int now = p.breathBy(); juce::PopupMenu m; auto add = [&](int by, const juce::String &t) { m.addItem(OF + by, t, true, by == now); };
+    m.addSectionHeader("WHAT BLOWS THE DUDUK"); add(BREATH_AUTO, "Auto: velocity, with pressure, CC 2 and CC 11"); add(BREATH_TOUCH, "Aftertouch"); add(1, "Mod wheel (CC 1)"); add(2, "Breath controller (CC 2)"); add(11, "Expression (CC 11)");
+    if (now > 0 && now != 1 && now != 2 && now != 11) add(now, breathName(now));
+    m.addSeparator(); m.addItem(LEARN, "Learn: move any controller");
+    juce::Component::SafePointer<Breath> me(this);
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [me](int r) { if (me == nullptr || r == 0) return; if (r == LEARN) me->panel.proc.learnBreath(true); else me->panel.proc.setBreath(r - OF); });
+}
 /* the two helpers are let into the wood like the writing */
 void Help::paint(juce::Graphics &g)
 {
@@ -367,7 +394,7 @@ void Panel::tick(float dt)
     const auto m = getMouseXYRelative(); const bool looked = m != mouse && getLocalBounds().contains(m); mouse = m; float breath = 0;
     if (const int b = proc.beat(); b != beatSeen) { beatSeen = b; quiet = 0; } else quiet += dt;      /* the host stopped asking for sound in the middle of a tone: nobody plays */
     if (quiet < .6f) for (int i = 0; i < 3; i++) breath = juce::jmax(breath, proc.breathOf(i));
-    window.step(dt); rain.tick(dt, breath, looked);
+    window.step(dt); this->breath.tick(); rain.tick(dt, breath, looked);
     for (auto *c : controls) { auto *p = proc.param(c->param); if (std::abs(p->getValue() - c->drawn) > 1e-5f) { c->repaint(); if (c->param == shown) repaint(DISPLAY); } else if (proc.midiLearn.isLearning(p->getParameterIndex())) c->repaint(); }
     if (note.isNotEmpty() && juce::Time::getMillisecondCounterHiRes() > noteEnd) { note = {}; repaint(DISPLAY); }
     if (seen != soundName()) { seen = soundName(); repaint(DISPLAY); }
@@ -387,6 +414,7 @@ TrauerklossEditor::TrauerklossEditor(TrauerklossProcessor &p) : AudioProcessorEd
         swtd::Found f; if (auto *k = dynamic_cast<tk_ui::Control *>(&c)) { f.param = proc.param(k->param); f.label = DEF[k->param].name; }
         else if (auto *b = dynamic_cast<tk_ui::Bead *>(&c)) f.label = DEF[b->param].name;
         else if (&c == &panel.window) f.label = Night::onDisc(at) != Night::NOWHERE ? "THE DROP" : "THE REED";
+        else if (&c == &panel.breath) f.label = "BREATH";
         else if (&c == &panel) f.label = panel.at(at);
         return f; });
     values = std::make_unique<swtd::ValueEntry>(this, *tips);
