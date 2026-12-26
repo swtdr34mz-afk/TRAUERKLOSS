@@ -31,13 +31,14 @@ const auto SMOOTH =
 }
 
 Control::Control(Panel &p, int i, int pr) : param(pr), panel(p), index(i), shade(0.93f + 0.10f * (float)((pr * 37 + 11) % 26) / 25.0f) { setMouseCursor(juce::MouseCursor::UpDownResizeCursor); setTitle(DEF[pr].name); }
-bool Control::hitTest(int x, int y) { return juce::Point<float>((float)x, (float)y).getDistanceFrom({ SIDE * .5f, SIDE * .5f }) < 52.0f; }
+bool Control::hitTest(int x, int y) { return juce::Point<float>((float)x, (float)y).getDistanceFrom({ SIDE * .5f, SIDE * .5f }) < 52.0f * KNOB_F; }
 /* Every cap is rendered in its own place, with the light it has there, in 20 steps over 45 degrees: its ornament comes round eight times, so that is every place it can have. It turns, the light stands still.
  * The tear of crystal has 37 pictures of its own. Between two pictures one melts into the other. What came from use (dark places, hairlines) turns along, each knob has its own. The water in the groove shines as far as the value goes. */
 void Control::make(float v)
 {
     drawn = v; const int n = madeFor = panel.knobSize; const auto &S = panel.knobs, &T = panel.turns; const auto &P = panel.pointer; if (n < 4 || S.w < 4 || T.w < 4 || P.w < 4) return;
-    constexpr float CELL = 84, HALF = SIDE * .5f, LINE = 42.8f; const float u = (float)SIDE / (float)n, sx = (float)S.w / 1500, sy = (float)S.h / 88, tx = (float)T.w / (12 * CELL), ty = (float)T.h / (20 * CELL), px = (float)P.w / (37 * CELL), py = (float)P.h / CELL;
+    /* (all distances from the middle are those of a cap of full size; KNOB_F: how large it is on the panel) */
+    constexpr float CELL = 84, HALF = SIDE * .5f / KNOB_F, LINE = 42.8f; const float u = (float)SIDE / KNOB_F / (float)n, sx = (float)S.w / 1500, sy = (float)S.h / 88, tx = (float)T.w / (12 * CELL), ty = (float)T.h / (20 * CELL), px = (float)P.w / (37 * CELL), py = (float)P.h / CELL;
     const float turn = juce::degreesToRadians(v * 270.0f - 135.0f), cs = std::cos(turn), sn = std::sin(turn), step = std::fmod(v * 270.0f, 45.0f) / 2.25f, way = v * 36; const int t0 = juce::jlimit(0, 19, (int)step), t1 = (t0 + 1) % 20, p0 = juce::jlimit(0, 35, (int)way); const float tf = juce::jlimit(0.0f, 1.0f, step - (float)t0), pf = way - (float)p0;
     const float ra = juce::degreesToRadians(pf * 7.5f), rb = juce::degreesToRadians((pf - 1) * 7.5f), ca = std::cos(ra), sa = std::sin(ra), cb = std::cos(rb), sb = std::sin(rb), ax = AXIS_X[index] - KNOB_X[index], ay = AXIS_Y - KNOB_Y;
     struct Hair { float x, y, c, s, l, a; } hair[6]; juce::Random r(param * 7919 + 13); for (auto &h : hair) { const float q = 34 * std::sqrt(r.nextFloat()), a = r.nextFloat() * 6.28f, w = r.nextFloat() * 6.28f; h = { q * std::cos(a), q * std::sin(a), std::cos(w), std::sin(w), 4 + 11 * r.nextFloat(), (r.nextInt(3) ? .16f : -.22f) * (.4f + .6f * r.nextFloat()) }; }
@@ -45,15 +46,15 @@ void Control::make(float v)
     auto b = pics::blank(n, n), e = pics::blank(n, n);
     auto tap = [](const auto &im, int ch, float x, float y, float *o) { x = juce::jlimit(0.0f, (float)im.w - 1.01f, x); y = juce::jlimit(0.0f, (float)im.h - 1.01f, y); const int i = (int)x, j = (int)y; const float p = x - (float)i, q = y - (float)j; const uint8_t *a = &im.p[(size_t)((j * im.w + i) * ch)], *c = a + im.w * ch; for (int z = 0; z < ch; z++) o[z] = ((float)a[z] * (1 - p) + (float)a[z + ch] * p) * (1 - q) + ((float)c[z] * (1 - p) + (float)c[z + ch] * p) * q; };
     auto stone = [&](float dx, float dy, float *o) {      /* the tear at this place (from the middle of the knob), two pictures of it, each turned the little that is missing */
-        dx -= ax; dy -= ay; float a[4], c[4]; auto at = [&](int f, float x, float y, float *z) { tap(P, 4, ((float)f * CELL + juce::jlimit(1.0f, CELL - 1, CELL * .5f + x)) * px - .5f, (CELL * .5f + y) * py - .5f, z); };
+        dx = dx * KNOB_F - ax; dy = dy * KNOB_F - ay; float a[4], c[4]; auto at = [&](int f, float x, float y, float *z) { tap(P, 4, ((float)f * CELL + juce::jlimit(1.0f, CELL - 1, CELL * .5f + x)) * px - .5f, (CELL * .5f + y) * py - .5f, z); };
         at(p0, dx * ca + dy * sa, dy * ca - dx * sa, a); at(p0 + 1, dx * cb + dy * sb, dy * cb - dx * sb, c); for (int z = 0; z < 4; z++) o[z] = a[z] + (c[z] - a[z]) * pf; };
     {
         const juce::Image::BitmapData bd(b, juce::Image::BitmapData::writeOnly), ed(e, juce::Image::BitmapData::writeOnly);
         for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
             const float dx = ((float)x + .5f) * u - HALF, dy = ((float)y + .5f) * u - HALF, d = std::sqrt(dx * dx + dy * dy);
-            if (d < 47) { float k[3], s[4] {}, sh[4] {}; tap(S, 3, (KNOB_X[index] + dx) * sx - .5f, (KNOB_Y - KSTRIP + dy) * sy - .5f, k);
+            if (d < 47) { float k[3], s[4] {}, sh[4] {}; tap(S, 3, (KNOB_X[index] + dx * KNOB_F) * sx - .5f, (KNOB_Y - KSTRIP + dy * KNOB_F) * sy - .5f, k);
                 if (d < 42.4f) {
-                    float a[3], c[3]; const float gx = ((float)index * CELL + CELL * .5f + dx) * tx - .5f, gy = CELL * .5f + dy, cap = 1 - wet::sm(41.0f, 42.4f, d); tap(T, 3, gx, ((float)t0 * CELL + gy) * ty - .5f, a); tap(T, 3, gx, ((float)t1 * CELL + gy) * ty - .5f, c);
+                    float a[3], c[3]; const float gx = ((float)index * CELL + CELL * .5f + dx * KNOB_F) * tx - .5f, gy = CELL * .5f + dy * KNOB_F, cap = 1 - wet::sm(41.0f, 42.4f, d); tap(T, 3, gx, ((float)t0 * CELL + gy) * ty - .5f, a); tap(T, 3, gx, ((float)t1 * CELL + gy) * ty - .5f, c);
                     const float qx = dx * cs + dy * sn, qy = dy * cs - dx * sn, dirt = .5f + .5f * std::sin(qx * .115f + w1 + 1.7f * std::sin(qy * .083f + w2)) * std::sin(qy * .127f + w3); float m = shade * (1.03f - age * dirt * dirt * 1.6f); for (auto &h : hair) { const float zx = qx - h.x, zy = qy - h.y, l = zx * h.c + zy * h.s, w = zy * h.c - zx * h.s; if (l > 0 && l < h.l) m += h.a * std::exp(-w * w * 9) * (1 - l / h.l); }
                     for (int z = 0; z < 3; z++) k[z] += ((a[z] + (c[z] - a[z]) * tf) * m - k[z]) * cap;
                     stone(dx, dy, s); stone(dx - 1.3f, dy - 1.7f, sh); }
@@ -72,7 +73,7 @@ void Control::paint(juce::Graphics &g)
 {
     auto *pr = panel.proc.param(param); const float n = pr->getValue(); if (std::abs(n - drawn) > 1e-5f || madeFor != panel.knobSize) make(n);
     if (body.isValid()) { exact(g, body, {}, SIDE, 1); exact(g, ember, {}, SIDE, isMouseOverOrDragging() ? 1.0f : .92f); }
-    if (panel.proc.midiLearn.isLearning(pr->getParameterIndex())) { g.setColour(INK); g.drawEllipse(SIDE * .5f - 53, SIDE * .5f - 53, 106, 106, 2.5f); }
+    if (panel.proc.midiLearn.isLearning(pr->getParameterIndex())) { g.setColour(INK); g.drawEllipse(juce::Rectangle<float>(106 * KNOB_F, 106 * KNOB_F).withCentre({ SIDE * .5f, SIDE * .5f }), 2.5f); }
 }
 void Control::mouseEnter(const juce::MouseEvent &) { panel.show(param); repaint(); }
 void Control::mouseExit(const juce::MouseEvent &) { if (!open) panel.show(-1); repaint(); }
@@ -212,7 +213,7 @@ Rain::~Rain() { signalThreadShouldExit(); notify(); stopThread(3000); }
 void Rain::load()
 {
     w.plate = pics::sized("panel_jpg", wet::Water::W, wet::Water::H).p; if (threadShouldExit()) return; w.dry = pics::unpack(pics::load("dry_jpg")).p; if (threadShouldExit()) return;
-    w.start(KNOB_X, 12, DX, DY, RDROP); int i = 0; for (auto *l : { &w.kloss, &w.rain, &w.roll }) { pic[i].at = { l->x, l->y, l->w, l->h }; pic[i++].soft = pics::blank(l->w, l->h); }
+    w.gold = 54 * KNOB_F; w.start(KNOB_X, 12, DX, DY, RDROP); int i = 0; for (auto *l : { &w.kloss, &w.rain, &w.roll }) { pic[i].at = { l->x, l->y, l->w, l->h }; pic[i++].soft = pics::blank(l->w, l->h); }
 }
 void Rain::work()
 {

@@ -29,6 +29,7 @@ public:
     int fell = 0;                           /* (for the tests) */
     bool busy() const { return !rolling.empty() || shake > .012f || glow > .01f || std::any_of(drops.begin(), drops.end(), [](const Drop &d) { return d.runs; }); }
 
+    float gold = 54;                        /* how far the gold around a knob reaches */
     void start(const float *knobX, int nk, float cx, float cy, float radius)
     {
         cX = cx; cY = cy; R = radius; kloss.size((int)cx - 216, (int)cy - 212, 432, 424); rain.size(0, DRYTOP + 8, W, H - DRYTOP - 8); roll.size(886, (int)cy - 46, 176, 92); wiped.assign((size_t)(rain.w * rain.h), 0.f);
@@ -77,7 +78,7 @@ private:
     void wipe(float x, float y, float r)
     {
         const int a = std::max(0, (int)(y - r - 1) - rain.y), b = std::min(rain.h - 1, (int)(y + r + 1) - rain.y), c = std::max(0, (int)(x - r - 1)), e = std::min(rain.w - 1, (int)(x + r + 1));
-        for (int j = a; j <= b; j++) for (int i = c; i <= e; i++) { bool gold = false; for (float k : knobs) gold = gold || std::hypot((float)i + .5f - k, (float)(j + rain.y) + .5f - 772) < 54; if (gold) continue;      /* (the gold sheds the water) */
+        for (int j = a; j <= b; j++) for (int i = c; i <= e; i++) { bool under = false; for (float k : knobs) under = under || std::hypot((float)i + .5f - k, (float)(j + rain.y) + .5f - 772) < gold; if (under) continue;      /* (the gold sheds the water) */
             const float q = std::hypot((float)i + .5f - x, (float)(j + rain.y) + .5f - y), v = 1 - sm(r * .35f, r + 1.2f, q); auto &m = wiped[(size_t)(j * rain.w + i)]; m = std::max(m, v); }
     }
     static void read(const std::vector<uint8_t> &im, int h, float x, float y, float *o)
