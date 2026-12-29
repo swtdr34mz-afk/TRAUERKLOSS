@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Fix: when a DAW resets all controllers (CC 121) the sustain pedal is up again, no note stays held. <!-- no-announce -->
 
 ## 1.1
 - BREATH: choose what blows the duduk. Aftertouch, mod wheel, breath controller (CC 2), expression (CC 11), or Learn any other CC
