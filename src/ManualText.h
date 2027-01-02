@@ -14,6 +14,8 @@ static const swtd::ManLine kManual[] = {
     { 'R', "SPLIT Three duduks, one keyboard", "On: DUDUK plays from F#3, LOW from C#3, BASS below, and a bound line goes from one to the next. Click the reed to play one alone." },
     { 'H', "MPE keyboards", "" },
     { 'P', "Switch MPE on and set the keyboard's bend range to 48. Your bends stay free, only the note you land on belongs to the scale.", "" },
+    { 'H', "Concert pitch", "" },
+    { 'R', "TUNING (A4)", "440 Hz is the standard. Click ? and then Tuning for 432 Hz or any other concert pitch from 400 to 480 Hz. It's saved with your project. While M1CR0 or another MTS-ESP master runs, the master sets the tuning." },
     { 'H', "Thanks", "" },
     { 'P', "The colour was measured on free recordings of real duduks, no recording is inside. Who made them stands in the readme.", "" },
     { 0, nullptr, nullptr },   /* the end: without it the manual reads on behind the list */

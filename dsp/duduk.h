@@ -137,12 +137,13 @@ struct Players {
     /* like leaning into the next key on an MPE keyboard: the pressure hurries or holds back the slide (0..1), it never stops on the way */
     void lean(int in, float x) { for (auto &p : v) if (p.on && p.gate && p.in == in && p.sliding) p.hand = clampf(x, 0, 1); }
     static float smooth(float x) { x = clampf(x, 0, 1); return x * x * (3 - 2 * x); }
+    const float *tuned = nullptr; float tn(int key) const { return tuned ? tuned[key & 127] : 0.f; }      /* the concert pitch or the scale of the session (MTS-ESP): semitones for each key */
     void noteOn(int key, float vel, int in = -1, int ch = 1, float cents = 0) {
         if (in < 0) in = s.inst; ++clock; const float off = cents / 100, hz = mtof((float)key + off); recent[nRecent < 8 ? nRecent : clock & 7] = std::fmod((float)key + off, 12.f); nRecent = std::min(nRecent + 1, 8);
         float most = 9; if (s.mono) for (auto &p : v) if (p.on && p.wait > 0) { most = p.wait; p.on = false; }      /* not spoken yet: it simply begins on the new key */
         if (s.mono) for (auto &p : v) if (p.on && (p.in == in || across) && (p.gate || p.tRel < .06f) && p.inhT < 0) {
             p.leave = false; p.in = in;
-            float now = p.fFrom * std::pow(p.f / p.fFrom, way(p)) * std::exp2(p.soul / 12); p.tune0 = off; p.halfTo = halfHole(off); p.growlTo = 0; p.quiet(); p.blowIn(p.u() < .6f ? p.un(0, 2) : p.un(2, 5)); p.leanAt = p.un(.8f, 1.7f);  int leap = std::abs(key - p.key);
+            float now = p.fFrom * std::pow(p.f / p.fFrom, way(p)) * std::exp2((p.soul + tn(p.key) - tn(key)) / 12); p.tune0 = off; p.halfTo = halfHole(off); p.growlTo = 0; p.quiet(); p.blowIn(p.u() < .6f ? p.un(0, 2) : p.un(2, 5)); p.leanAt = p.un(.8f, 1.7f);  int leap = std::abs(key - p.key);
             const float held = p.tNote; p.gate = true; p.ch = ch; p.key = key; p.vel += (vel - p.vel) * .8f; p.curDyn = blow(ch, p.vel); colour(p, true); p.fFrom = now; p.f = hz; p.glide = 0; p.x = 0; p.tNote = 0;
             float low = clampf(std::pow(262.f / hz, .4f), .7f, 2.4f); p.glideT = (.010f + .0011f * leap) * low * (.6f + .8f * s.legato); p.xT = (.030f + .0025f * leap) * low * (.6f + .8f * s.legato); p.dip = std::min(1.f, .35f + .06f * leap) * (.75f + .35f * p.r.bi()); p.thump = .5f; p.leapUp = clampf((float)(hz > now ? leap : -leap) / 7.f, -1.6f, 1.6f); p.gustTo = p.r.bi(); p.leapN = 12 * std::log2(hz / now); p.sliding = s.slide > .01f; p.hand = -1;
             if (p.sliding) { float T = (.05f + .55f * s.slide * s.slide + .22f * s.slide) * (.75f + .045f * std::min(12, leap)) * (1.25f - .4f * p.vel) * (1 + .12f * p.r.bi()); if (false) T = std::min(.095f, T * .22f);   /* a reed cannot slide far: only the lip pulls */ p.glideT = T; p.xT = T; if (held < .34f) { T = std::min(T, .02f + held * .55f); p.glideT = p.xT = T; }   /* nobody slides in a fast run */ p.dip *= .3f; p.thump = .15f; p.leapUp *= .4f; }
@@ -201,7 +202,7 @@ struct Players {
             if (p.crack > .002f) g *= k & 1 ? 1 + 1.2f * p.crack : 1 - .8f * p.crack; if (p.crack > .002f && k == 1) g += .55f * p.crack * p.a[0]; p.da[k] = (g - p.a[k]) / CB; }
         /* pitch: in tune, alive */
         float cents = 100 * p.soul + std::min(alive, 1.2f) * JM * p.jz + life * (2.6f * p.jit + 4.5f * p.slow + .8f * clampf(p.jit2, -2, 2)) + (52.f + 26 * std::min(1.f, wheel)) * sv * vb - p.scoop * std::exp(-std::max(0.f, p.t - p.pre) / p.scoopT) - (p.under != 0 ? p.under * std::exp(-std::max(0.f, p.t - p.pre) / (.8f * p.rise + .02f)) : 0.f) - 9 * p.dip * .5f + (p.gate ? 0 : -30 * (1 - e)) + p.veil * life * (5.f * p.jit + 6.f * p.w1[1]);
-        { const float to = hzNow * std::exp2(cents / 1200 + bent(p.ch) / 12) / sr; if (p.inc <= 0) p.inc = to; p.dinc = (to - p.inc) / CB; }      /* the pitch moves on every sample: the ground tone is so strong here that steps would tick */
+        { const float to = hzNow * std::exp2(cents / 1200 + (bent(p.ch) + tn(p.key)) / 12) / sr; if (p.inc <= 0) p.inc = to; p.dinc = (to - p.inc) / CB; }      /* the pitch moves on every sample: the ground tone is so strong here that steps would tick */
         /* THE AIR. It is there before the tone. Low notes: lips wide, slow broad air, much of it misses the edge. High notes:
            a small opening, thin fast air, brighter and less of it. It never stands still: gusts, a slow drift per colour,
            it swells with the vibrato and it runs out towards the end of a long breath */
