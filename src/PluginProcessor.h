@@ -6,6 +6,7 @@
 #include "duduk.h"
 #include "maqam.h"
 #include "SwtdMidiLearn.h"
+#include "SwtdTuning.h"
 
 namespace tkp {
 enum Param { INST, REED, AIR, LIFE, VIB, RATE, SLIDE, WOOD, WARM, DAM, ROOM, SIZE, VOL, MPE, SCALE, WHITE, MAQAM, ROOT, SPLIT, NPARAM };
@@ -48,6 +49,7 @@ class TrauerklossProcessor : public juce::AudioProcessor, public swtd::MidiLearn
 {
 public:
     swtd::MidiLearn midiLearn;
+    swtd::Tuning tuning;                                                /* A4, or M1CR0 / another MTS-ESP master */
     swtd::MidiLearn &getMidiLearn() override { return midiLearn; }
     TrauerklossProcessor();
     void prepareToPlay(double, int) override;

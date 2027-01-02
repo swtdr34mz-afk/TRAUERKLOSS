@@ -88,6 +88,7 @@ void TrauerklossProcessor::lift(int code) { const int n = code < 0 ? -1 - code :
 /* SCALE: the key becomes a tone of the scale here, once, when it goes down; what already sounds keeps its tone */
 void TrauerklossProcessor::play(int n, float v, int ch)
 {
+    if (tuning.skips(n)) return;
     const auto t = maqam::map(n, value(SCALE) > .5f ? (value(WHITE) > .5f ? maqam::WHITE : maqam::SNAP) : maqam::OFF, juce::roundToInt(value(MAQAM)), juce::roundToInt(value(ROOT))); tone[n] = t; if (!t.on) return;
     press(n, v, ch); soloNote = n; solo.noteOn(t.key, v, dudukOf(t.key), ch, t.cents);
 }
@@ -129,7 +130,7 @@ void TrauerklossProcessor::render(float *l, float *r, int n)
 }
 void TrauerklossProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuffer &midi)
 {
-    juce::ScopedNoDenormals nd; const int n = buf.getNumSamples(); if (L.empty()) return; ++blocks;
+    juce::ScopedNoDenormals nd; tuning.update(); solo.tuned = tuning.semis; const int n = buf.getNumSamples(); if (L.empty()) return; ++blocks;
     auto out = [&](int from, int to) { while (from < to) { const int c = juce::jmin(to - from, (int)L.size()); render(L.data(), R.data(), c);
         if (buf.getNumChannels() >= 2) { buf.copyFrom(0, from, L.data(), c); buf.copyFrom(1, from, R.data(), c); } else if (buf.getNumChannels() == 1) for (int i = 0; i < c; i++) buf.setSample(0, from + i, .5f * (L[(size_t)i] + R[(size_t)i]));
         from += c; } };
@@ -150,12 +151,12 @@ void TrauerklossProcessor::setCurrentProgram(int i)
 }
 void TrauerklossProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
-    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr); st.setProperty("breath", by.load(), nullptr); midiLearn.save(st, *this);
+    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr); st.setProperty("breath", by.load(), nullptr); midiLearn.save(st, *this); tuning.save(st);
     if (auto x = st.createXml()) copyXmlToBinary(*x, dest);
 }
 void TrauerklossProcessor::setStateInformation(const void *data, int size)
 {
-    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); setBreath((int)t.getProperty("breath", BREATH_AUTO)); midiLearn.load(t, *this);
+    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); setBreath((int)t.getProperty("breath", BREATH_AUTO)); midiLearn.load(t, *this); tuning.load(t);
         apvts.replaceState(t); }
 }
 juce::AudioProcessorEditor *TrauerklossProcessor::createEditor() { return new TrauerklossEditor(*this); }
