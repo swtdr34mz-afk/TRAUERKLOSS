@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+
+## 1.5
 - Tuning: click ? and pick the concert pitch, 432 Hz for example, or type any from 400 to 480 Hz. Saved with your project <!-- no-announce -->
 - It follows M1CR0 and every other MTS-ESP master. Switch SCALE off to hear the plain scale of the master <!-- no-announce -->
 
