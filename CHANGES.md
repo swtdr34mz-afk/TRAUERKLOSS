@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Fixed: opening the manual behind the ? could take the DAW down <!-- no-announce -->
 
 ## 1.2
 - Fix: when a DAW resets all controllers (CC 121) the sustain pedal is up again, no note stays held. <!-- no-announce -->

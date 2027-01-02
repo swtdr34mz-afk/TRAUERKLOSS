@@ -16,4 +16,5 @@ static const swtd::ManLine kManual[] = {
     { 'P', "Switch MPE on and set the keyboard's bend range to 48. Your bends stay free, only the note you land on belongs to the scale.", "" },
     { 'H', "Thanks", "" },
     { 'P', "The colour was measured on free recordings of real duduks, no recording is inside. Who made them stands in the readme.", "" },
+    { 0, nullptr, nullptr },   /* the end: without it the manual reads on behind the list */
 };
