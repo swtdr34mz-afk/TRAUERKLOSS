@@ -3,6 +3,7 @@
 /* A tear in the night, close up: on dark lacquered wood the reed of a duduk, before its lips the heavy drop that fell from them (the disc of the scales), below it the instrument with twelve knobs in its finger holes.
  * Everything is one rendered picture (tools/design/tears.py); water with light in it shows what sounds and what is set, and the player's breath condenses into drops that run (Tears.h). */
 #pragma once
+#include "../common/SwtdPicture.h"
 #include "PluginProcessor.h"
 #include "Pictures.h"
 #include "Tears.h"
@@ -147,5 +148,6 @@ private:
     std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card; double nearBefore = 0;
     double wanted() const;
     TrauerklossProcessor &proc; bool ready = false;
+    swtd::SoftWindow softWindow { *this };      /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TrauerklossEditor)
 };
